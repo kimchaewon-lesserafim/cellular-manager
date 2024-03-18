@@ -1,0 +1,560 @@
+%define {
+
+    /**
+     * This object models cellular interfaces and access points.
+     *
+     * @version V1.0
+     */
+    %persistent object Cellular {
+       /**
+        * Enable/disable Cellular plug-in.
+        * @version 1.0
+        */
+        %persistent bool '${prefix_}Enable' = false;
+
+        /**
+        * Only Cellular modules that are added to this comma separated list can be configured
+        * in the CellularController parameter under Cellular.
+        * The name used should be the name of the so file without the extension.
+        *
+        * @version 1.0
+        */
+        %protected %read-only csv_string SupportedControllers = "mod_cellular-libmm";
+
+
+        /**
+         * Status of the Cellular plug-in.
+         * @version 1.0
+          */
+        %read-only string '${prefix_}Status' = "Disabled" {
+            on action validate call check_enum ["Disabled", "Error", "Enabled"];
+        }
+
+        /**
+        * Configures the module that should be used to apply this Cellular DataModel
+        * can only be one of the supported controllers configured in Cellular.SupportedControllers
+        *
+        * @version 1.0
+        */
+        %persistent %protected string CellularController = "mod_cellular-libmm" {
+            on action validate call check_is_empty_or_in "Cellular.SupportedControllers";
+        }
+
+        /**
+         * Enables or disables the roaming.
+         *
+         * @version V1.0
+         */
+        %persistent bool RoamingEnabled;
+
+        /**
+         * The current roaming status. Enumeration of:
+         * - Home
+         * - Roaming
+         *
+         * @version V1.0
+         */
+        %read-only string RoamingStatus = "Home" {
+            on action validate call check_enum ["Home", "Roaming"];
+        }
+
+        /**
+         * Cellular interface table (a stackable interface object as described in [Section 4.2/TR-181i2]).
+         * Each instance of this object models a cellular modem with a single radio and a single USIM.
+         *
+         * At most one entry in this table can exist with a given value for Alias, or with a given value for Name.
+         *
+         * @version V1.0
+         */
+        %persistent object Interface[] {
+            on action destroy call cell_iface_instance_removed;
+            on action read call cell_iface_read;
+
+            /**
+             * The number of entries in the Interface table.
+             *
+             * @version V1.0
+             */
+            counted with InterfaceNumberOfEntries;
+
+            /**
+             * Enables or disables the interface.
+             *
+             * @version V1.0
+             */
+            %persistent bool Enable {
+                on action write call cell_iface_write;
+            }
+
+            /**
+             * The current operational state of the interface (see [Section 4.2.2/TR-181i2]). Enumeration of:
+             * - Up (Corresponds to GPRS, UMTS, LTE etc ATTACHED status)
+             * - Down
+             * - Unknown
+             * - Dormant
+             * - NotPresent (Corresponds to GPRS, UMTS, LTE etc DETACHED status)
+             * - LowerLayerDown
+             * - Error (OPTIONAL)
+             *
+             * @version V1.0
+             */
+            %read-only string Status = "Down" {
+                on action validate call check_enum ["Up", "Down", "Unknown", "Dormant", "NotPresent", "LowerLayerDown", "Error"];
+            }
+
+            /**
+             * A non-volatile unique key used to reference this instance.
+             * Alias provides a mechanism for a Controller to label this instance for future reference.
+             *
+             * @version V1.0
+             */
+            %persistent %unique %key string Alias {
+                on action validate call check_maximum_length 64;
+            }
+
+            /**
+             * The textual name of the interface as assigned by the CPE.
+             *
+             * @version V1.0
+             */
+            %persistent %unique %key string Name {
+                on action validate call check_maximum_length 64;
+            }
+
+            /**
+             * The Internal textual name of the interface to reference as assigned by the CPE.
+             * @version V1.0
+             */
+            %persistent %protected string InternalName {
+                on action validate call check_maximum_length 64;
+            }
+
+            /**
+             * The accumulated time in seconds since the interface entered its current operational state.
+             *
+             * @version V1.0
+             */
+            %read-only uint32 LastChange {
+                on action read call lastchange_on_read;
+            }
+
+            /**
+             * Comma-separated list of strings. Each list item MUST be the Path Name of an interface object
+             * that is stacked immediately below this interface object. If the referenced object is deleted,
+             * the corresponding item MUST be removed from the list. See [Section 4.2.1/TR-181i2].
+             *
+             * Note: Since Interface is a layer 1 interface, it is expected that LowerLayers will not be used.
+             *
+             * @version V1.0
+             */
+            %persistent csv_string LowerLayers {
+                on action validate call check_maximum_length 1024;
+            }
+
+            /**
+             *  Indicates whether the interface points towards
+             *  the Internet (true) or towards End Devices (false).
+             *
+             * @version V1.0
+             */
+            %read-only bool Upstream;
+
+            /**
+             * International Mobile Station Equipment Identity number, represented as a 15 digit string (digits 0-9).
+             *
+             * @version V1.0
+             */
+            %read-only string IMEI {
+                on action validate call matches_regexp "[0-9]{15}";
+                on action validate call check_maximum_length 15;
+            }
+
+            /**
+             * Comma separated list of strings. Access technologies supported by the interface.
+             * Each list item is an enumeration of:
+             * - GPRS (GSM with GPRS)
+             * - EDGE (GSM with EDGE)
+             * - UMTS
+             * - UMTSHSPA (UMTS with High Speed Packet Access (HSPA [3GPP-HSPA])
+             * - CDMA2000OneX
+             * - CDMA2000HRPD
+             * - LTE"
+             * - NR" (5G New Radio, added in 2.14)
+             *
+             * @version 1.0
+             */
+            %read-only csv_string SupportedAccessTechnologies;
+           
+            /**
+             * The value MUST be a member of the list reported by the
+             * SupportedAccessTechnologies parameter, or else be Auto.
+             *
+             * @version V1.0
+             */
+            %persistent string PreferredAccessTechnology = "Auto" {
+                on action write call cell_iface_write;
+            }
+
+            /**
+             * The value MUST be a member of the list reported by the
+             * SupportedAccessTechnologies parameter.
+             * Access technology that is currently in use.
+             *
+             * @version V1.0
+             */
+            %read-only string CurrentAccessTechnology;
+
+            /**
+             * Comma separated list of strings. List of available networks.
+             *
+             * @version 1.0
+             */
+            %read-only csv_string AvailableNetworks;
+
+            /**
+             * Name of the network which will be used, or an empty string
+             * if the network is selected automatically.
+             *
+             * @version V1.0
+             */
+            %persistent string NetworkRequested = "" {
+                on action write call cell_iface_write;
+            }
+
+
+            /**
+             * The value MUST be a member of the list reported by the
+             * AvailableNetworks parameter, or else be an empty string.
+             * The value is an empty string if no network is found,
+             * or if the network specified in NetworkRequested is not found.
+             *
+             * @version V1.0
+             */
+            %read-only string NetworkInUse {
+                on action validate call check_maximum_length 64;
+            }
+
+            /**
+             * The received signal strength in dBm. The allowed values depend on CurrentAccessTechnology:
+             *
+             * - For GPRS, EDGE the range is -111 dBm to -49 dBm
+             * - For UMTS, UMTSHSPA the range is -117 dBm to -54 dBm
+             * - For LTE, NR the range is -117 dBm to -25 dBm
+             *
+             * Note: An undetectable signal is indicated by the appropriate lower limit, e.g. -117 dBm for LTE.
+             *
+             * @version V1.0
+             */
+            %read-only int32 RSSI = -117 {
+                on action validate call check_range [-117, -25];
+            }
+
+            /**
+             * The Reference Signal Received Power in dBm for LTE, NR values of CurrentAccessTechnology:
+             *
+             * - The valid range of RSRP values from worst to best is -140 dBm to -44 dBm
+             *
+             * @version V1.0
+             */
+            %read-only int32 RSRP = -140 {
+                on action validate call check_range [-140, -44];
+            }
+
+            /**
+             * The Reference Signal Received Quality in dBm for LTE, NR values of CurrentAccessTechnology:
+             *
+             * - RSRQ is calculated using RSSI and RSRP values using RSRQ = (N*RSRP)/RSSI
+             *   where N is the number of resource blocks (bandwidth).
+             * - The valid range of RSRP values from worst to best is -20 dBm to -3 dBm
+             *
+             * @version V1.0
+             */
+            %read-only int32 RSRQ = -20 {
+                on action validate call check_range [-20, -3];
+            }
+
+            /**
+             * The current maximum attainable data rate upstream (expressed in Kbps).
+             *
+             * @version V1.0
+             */
+            %read-only uint32 UpstreamMaxBitRate;
+
+            /**
+             * The current maximum attainable data rate downstream (expressed in Kbps).
+             *
+             * @version V1.0
+             */
+            %read-only uint32 DownstreamMaxBitRate;
+
+            /**
+             * USIM (Universal Subscriber Identity Module or SIM card) parameters for the interface.             *
+             *
+             * @version V1.0
+             */
+            %persistent object USIM {
+                on action read call usim_info_read;
+
+                /**
+                 * The current status of the USIM card. Enumeration of:
+                 *
+                 * - None (No card available)
+                 * - Available (Card is available but not verified)
+                 * - Valid (Card can be used; either valid PIN was entered, or PIN check is deactivated)
+                 * - Blocked (USIM is blocked because the maximum number of invalid PIN entries was exceeded)
+                 * - Error (An error was detected with the card, OPTIONAL)
+                 *
+                 * @version V1.0
+                 */
+                %read-only string Status = "None" {
+                    on action validate call check_enum ["None", "Available", "Valid", "Blocked", "Error"];
+                }
+
+                /**
+                 * The Internal textual name of the USIM to reference as assigned by the CPE.
+                 * @version V1.0
+                 */
+                %persistent %protected string InternalName {
+                    on action validate call check_maximum_length 64;
+                }
+
+                /**
+                 * International Mobile Subscriber Identity represented as a string with either 14 or 15 digits (digits 0-9).
+                 * The first 3 digits are the mobile country code (MCC), which are followed by the mobile network code (MNC),
+                 * either 2 digits (European standard) or 3 digits (North American standard),
+                 * followed by the mobile subscription identification number (MSIN).
+                 *
+                 * @version V1.0
+                 */
+                %read-only string IMSI {
+                    on action validate call matches_regexp "[0-9]{14,15}";
+                    on action validate call check_maximum_length 15;
+                }
+
+                /**
+                 * Integrated Circuit Card Identifier represented as a string of up to 20 digits (digits 0-9).
+                 * The number is composed of the following parts:
+                 *
+                 * - Major industry identifier (MII), 2 fixed digits, 89 for telecommunication purposes.
+                 * - Country code, 1–3 digits, as defined by ITU-T recommendation [ITU-E.164].
+                 * - identifier, 1–4 digits.
+                 * - Individual account identification number. Its length is variable,
+                 *   but every number under one IIN will have the same length.
+                 * - Single check digit calculated from the other digits using the Luhn algorithm.
+                 *
+                 * For cards using an ICCID according to [ITU-E.118] the maximum length is 19 Digits,
+                 * for GSM cards 20 digits.
+                 *
+                 * @version V1.0
+                 */
+                %read-only string ICCID {
+                    on action validate call matches_regexp "[0-9]{6,20}";
+                    on action validate call check_maximum_length 20;
+                }
+
+                /**
+                 * Mobile Subscriber Integrated Service Digital Network Number,
+                 * a number uniquely identifying a subscription in a GSM, UMTS, or LTE mobile network.
+                 *
+                 * @version V1.0
+                 */
+                %read-only string MSISDN {
+                    on action validate call matches_regexp "[0-9]{14,15}";
+                    on action validate call check_maximum_length 15;
+                }
+
+                /**
+                 * Controls the PIN verification of the USIM card. Enumeration of:
+                 *
+                 * - OnNetworkAccess (Check the PIN with each access to a new network)
+                 * - Reboot (Check the PIN with first access after (re)boot)
+                 * - Off (Disable the PIN check)
+                 *
+                 * @version V1.0
+                 */
+                %persistent string PINCheck = "Reboot" {
+                    on action validate call check_enum ["OnNetworkAccess", "Reboot", "Off"];
+                    on action write call usim_info_write;
+                }
+
+                /**
+                 * Allows the Controller to change the USIM PIN used for SIM card activation.
+                 *
+                 * When read, this parameter returns an empty string, regardless of the actual value.
+                 *
+                 * @version V1.0
+                 */
+                %persistent string PIN {
+                    on action read call hide_value;
+                    on action validate call check_maximum_length 4;
+                    on action write call usim_info_write;
+                }
+            }
+
+            %persistent %protected object Bearer {
+                on action read call bearer_info_read;
+
+                /**
+                 * The Internal textual name of the Bearer to reference as assigned by the CPE.
+                 * @version V1.0
+                 */
+                %persistent %protected string InternalName {
+                    on action validate call check_maximum_length 64;
+                }
+
+                /**
+                 * The IPv4 address internally assigned by cellular network.
+                 * @version V1.0
+                 */
+                %protected string IPAddress = "";
+
+                /**
+                 * The IPv4 subnetmask internally assigned by cellular network.
+                 * @version V1.0
+                 */
+                %protected string SubnetMask = "";
+
+                /**
+                 * The DNS servers internally assigned by cellular network.
+                 * @version V1.0
+                 */
+                %protected string DNSServers = "";
+            }
+
+            /**
+             * Throughput statistics for this interface.
+             *
+             * @version V1.0
+             */
+            %read-only object Stats {
+                on action read call stats_object_read;
+                on action list call stats_object_list;
+                on action describe call stats_object_describe;
+            }
+        }
+
+        /**
+         * Cellular Access Point table. Each entry is identified by an APN (Access Point Name)
+         * that identifies a gateway between the mobile network and another computer network.
+         *
+         * At most one entry in this table can exist with a given value for Alias,
+         * or with a given value for APN, or with a given value for Interface.
+         * On creation of a new table entry, the Agent MUST (if not supplied by the Controller on creation)
+         * choose initial values for Alias, APN and Interface such that the new entry does not conflict with any existing entries.
+         *
+         * @version V1.0
+         */
+        %persistent object AccessPoint[] {
+            on action destroy call cell_ap_instance_removed;
+
+            /**
+             * The number of entries in the AccessPoint table.
+             *
+             * @version V1.0
+             */
+            counted with AccessPointNumberOfEntries;
+
+            /**
+             * Enables or disables the interface.
+             *
+             * @version V1.0
+             */
+            %persistent bool Enable;
+
+            /**
+             * A non-volatile unique key used to reference this instance.
+             * Alias provides a mechanism for a Controller to label this instance for future reference.
+             *
+             * @version V1.0
+             */
+            %persistent %unique %key string Alias {
+                on action validate call check_maximum_length 64;
+            }
+
+            /**
+             * Access Point Name.
+             *
+             * If the value isn’t assigned by the Controller on creation,
+             * the Agent MUST choose an initial value that doesn’t conflict with any existing entries.
+             *
+             * @version V1.0
+             */
+            %persistent string APN {
+                on action validate call check_maximum_length 64;
+            }
+
+            /**
+             * Username used to authenticate the CPE when making a connection to the Access Point.
+             *
+             * @version V1.0
+             */
+            %persistent string Username {
+                on action validate call check_maximum_length 256;
+            }
+
+            /**
+             * Password used to authenticate the CPE when making a connection to the Access Point.
+             *
+             * When read, this parameter returns an empty string, regardless of the actual value.
+             *
+             * @version V1.0
+             */
+            %persistent string Password {
+                on action read call hide_value;
+                on action validate call check_maximum_length 256;
+            }
+
+            /**
+             * Proxy server IP address.
+             *
+             * @version V1.0
+             */
+            %persistent string Proxy {
+                on action validate call is_valid_ip;
+            }
+
+            /**
+             * Proxy server port.
+             *
+             * @version V1.0
+             */
+            %persistent uint32 ProxyPort {
+                on action validate call check_range [0, 65535];
+            }
+
+            /**
+             * The value MUST be the Path Name of a row in the Interface table.
+             * Reference to the interface with which the access point is associated.
+             *
+             * If the value isn’t assigned by the Controller on creation, the Agent
+             * MUST choose an initial value that doesn’t conflict with any existing entries.
+             *
+             * @version V1.0
+             */
+            %persistent string Interface;
+        }
+    }
+}
+
+
+%populate {
+    // Interface events
+    on event "dm:instance-added" call cell_iface_added
+        filter 'path == "Cellular.Interface."';
+    on event "dm:object-changed" call cell_iface_enable_changed
+        filter 'path matches "Cellular\.Interface\.[0-9]+\.$" && contains("parameters.Enable")';
+    // USIM events
+    on event "dm:object-changed" call cell_usim_name_changed
+        filter 'path matches "Cellular\.Interface\.[0-9]+\.USIM\.$" && contains("parameters.InternalName")';
+    // Bearer events
+    on event "dm:object-changed" call cell_bearer_name_changed
+        filter 'path matches "Cellular\.Interface\.[0-9]+\.Bearer\.$" && contains("parameters.InternalName")';
+    // Access Point events
+    on event "dm:instance-added" call cell_ap_added
+        filter 'path == "Cellular.AccessPoint."';
+    on event "dm:object-changed" call cell_ap_enable_changed
+        filter 'path matches "Cellular\.AccessPoint\.[0-9]+\.$" && contains("parameters.Enable")';
+    // uncomment for debugging (only logs to syslog)
+    on event "*" call print_event
+        filter 'path matches "Cellular\..*"';
+}

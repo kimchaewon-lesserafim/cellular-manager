@@ -19,7 +19,7 @@
         *
         * @version 1.0
         */
-        %protected %read-only csv_string SupportedControllers = "mod_cellular-libmm";
+        %protected %read-only csv_string SupportedControllers = "mod-cellular-libmm";
 
 
         /**
@@ -36,7 +36,7 @@
         *
         * @version 1.0
         */
-        %persistent %protected string CellularController = "mod_cellular-libmm" {
+        %persistent %protected string CellularController = "mod-cellular-libmm" {
             on action validate call check_is_empty_or_in "Cellular.SupportedControllers";
         }
 

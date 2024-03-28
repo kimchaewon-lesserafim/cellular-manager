@@ -90,7 +90,7 @@ extern "C" {
 #define MOD_CELLULAR_CTRL "cellular-ctrl"
 
 // Define the name of the module to be used when the controllers fail to load
-#define DUMMY_CELLULAR_MOD_NAME "mod_cellular-dummy"
+#define DUMMY_CELLULAR_MOD_NAME "mod-cellular-dummy"
 
 typedef struct _cellular {
     amxd_dm_t* cellular_dm;

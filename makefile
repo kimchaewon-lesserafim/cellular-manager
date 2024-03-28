@@ -21,17 +21,17 @@ endef
 # targets
 all:
 	$(MAKE) -C src all
-	$(MAKE) -C mod_cellular-dummy/src all
+	$(MAKE) -C mod-cellular-dummy/src all
 
 clean:
 	$(MAKE) -C src clean
-	$(MAKE) -C mod_cellular-dummy/src clean
+	$(MAKE) -C mod-cellular-dummy/src clean
 	$(MAKE) -C test clean
 	$(MAKE) -C doc clean
 
 install: all
 	$(INSTALL) -D -p -m 0755 output/$(MACHINE)/$(COMPONENT).so $(DEST)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
-	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod_cellular-dummy.so $(DEST)/usr/lib/amx/$(COMPONENT)/modules/mod_cellular-dummy.so
+	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-cellular-dummy.so $(DEST)/usr/lib/amx/$(COMPONENT)/modules/mod-cellular-dummy.so
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT).odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT).odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_definition.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_definition.odl
 	$(INSTALL) -d -m 0755 $(DEST)//etc/amx/$(COMPONENT)/defaults.d
@@ -44,7 +44,7 @@ install: all
 
 package: all
 	$(INSTALL) -D -p -m 0755 output/$(MACHINE)/$(COMPONENT).so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
-	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod_cellular-dummy.so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/modules/mod_cellular-dummy.so
+	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-cellular-dummy.so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/modules/mod-cellular-dummy.so
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT).odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT).odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_definition.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_definition.odl
 	$(INSTALL) -d -m 0755 $(PKGDIR)//etc/amx/$(COMPONENT)/defaults.d

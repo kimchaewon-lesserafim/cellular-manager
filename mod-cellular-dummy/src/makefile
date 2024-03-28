@@ -4,7 +4,7 @@ include ../../makefile.inc
 OBJDIR = ../../output/$(MACHINE)
 
 # TARGETS
-MODULE = mod_cellular-dummy
+MODULE = mod-cellular-dummy
 TARGET_SO = $(OBJDIR)/$(MODULE).so
 
 # directories

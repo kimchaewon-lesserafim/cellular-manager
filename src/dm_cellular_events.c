@@ -219,13 +219,19 @@ void _cell_ap_added(UNUSED const char* const sig_name,
     amxd_object_t* ap_templ_obj = amxd_dm_signal_get_object(dm, data);
     amxd_object_t* ap_obj = NULL;
     const char* ap_name = GETP_CHAR(data, "parameters.APN");
+    const char* ap_user = GETP_CHAR(data, "parameters.Username");
+    const char* ap_pass = GETP_CHAR(data, "parameters.Password");
+    const char* ap_proxy = GETP_CHAR(data, "parameters.Proxy");
+    uint32_t proxy_port = GETP_UINT32(data, "parameters.ProxyPort");
 //    bool enable = GETP_BOOL(data, "parameters.Enable");
 
     when_null_trace(ap_templ_obj, exit, ERROR, "Could not get template object");
     ap_obj = amxd_object_get_instance(ap_templ_obj, NULL, GET_UINT32(data, "index"));
     when_null_trace(ap_obj, exit, ERROR, "Could not get the added instance");
 
-    SAH_TRACEZ_INFO(ME, "Adding AccessPoint %s", ap_name != NULL ? ap_name : "");
+    SAH_TRACEZ_INFO(ME, "Adding AccessPoint name:%s user:%s pass:%s proxy:%s:%u",
+                    ap_name != NULL ? ap_name : "", ap_user != NULL ? ap_user : "",
+                    ap_pass != NULL ? ap_pass : "", ap_proxy != NULL ? ap_proxy : "", proxy_port);
 
     SAH_TRACEZ_NOTICE(ME, "%s added", ap_name != NULL ? ap_name : "");
 

@@ -230,9 +230,20 @@ amxd_object_t* cell_iface_info_push(amxd_object_t* object, amxd_param_t* const p
             SAH_TRACEZ_ERROR(ME, "%s is null", amxd_object_get_name(ap_obj, AMXD_OBJECT_NAMED));
         }
         const amxc_var_t* apn = amxd_object_get_param_value(ap_obj, "APN");
-        SAH_TRACEZ_INFO(ME, "Passing APN %s ", amxc_var_dyncast(cstring_t, apn));
+        const amxc_var_t* user = amxd_object_get_param_value(ap_obj, "Username");
+        const amxc_var_t* pass = amxd_object_get_param_value(ap_obj, "Password");
+        const amxc_var_t* proxy = amxd_object_get_param_value(ap_obj, "Proxy");
+        const amxc_var_t* port = amxd_object_get_param_value(ap_obj, "ProxyPort");
+        SAH_TRACEZ_INFO(ME, "Passing APN %s user:%s pass:%s proxy:%s:%u", amxc_var_dyncast(cstring_t, apn),
+                        amxc_var_dyncast(cstring_t, user), amxc_var_dyncast(cstring_t, pass),
+                        amxc_var_dyncast(cstring_t, proxy), amxc_var_dyncast(uint32_t, port));
+
         amxc_var_add_key(bool, &data, "Enable", amxc_var_dyncast(bool, new_value));
         amxc_var_add_key(cstring_t, &data, "APN", amxc_var_dyncast(cstring_t, apn));
+        amxc_var_add_key(cstring_t, &data, "UserName", amxc_var_dyncast(cstring_t, user));
+        amxc_var_add_key(cstring_t, &data, "Password", amxc_var_dyncast(cstring_t, pass));
+        amxc_var_add_key(cstring_t, &data, "Proxy", amxc_var_dyncast(cstring_t, proxy));
+        amxc_var_add_key(uint32_t, &data, "ProxyPort", amxc_var_dyncast(uint32_t, port));
     } else if(!strcmp(param->name, "X_PRPL-COM_SignalQualityPollingRate")) {
         amxc_var_add_key(uint32_t, &data, "X_PRPL-COM_SignalQualityPollingRate", amxc_var_dyncast(uint32_t, new_value));
     } else if(!strcmp(param->name, "PreferredAccessTechnology")) {
@@ -404,8 +415,19 @@ int set_cell_iface_enabled(cell_iface_t* cell_iface, bool enable) {
         SAH_TRACEZ_ERROR(ME, "%s is null", amxd_object_get_name(ap_obj, AMXD_OBJECT_NAMED));
     }
     const amxc_var_t* apn = amxd_object_get_param_value(ap_obj, "APN");
-    SAH_TRACEZ_INFO(ME, "Passing APN %s ", amxc_var_dyncast(cstring_t, apn));
+    const amxc_var_t* user = amxd_object_get_param_value(ap_obj, "Username");
+    const amxc_var_t* pass = amxd_object_get_param_value(ap_obj, "Password");
+    const amxc_var_t* proxy = amxd_object_get_param_value(ap_obj, "Proxy");
+    const amxc_var_t* port = amxd_object_get_param_value(ap_obj, "ProxyPort");
+    SAH_TRACEZ_INFO(ME, "Passing APN %s user:%s pass:%s proxy:%s:%u", amxc_var_dyncast(cstring_t, apn),
+                    amxc_var_dyncast(cstring_t, user), amxc_var_dyncast(cstring_t, pass),
+                    amxc_var_dyncast(cstring_t, proxy), amxc_var_dyncast(uint32_t, port));
+
     amxc_var_add_key(cstring_t, &data, "APN", amxc_var_dyncast(cstring_t, apn));
+    amxc_var_add_key(cstring_t, &data, "UserName", amxc_var_dyncast(cstring_t, user));
+    amxc_var_add_key(cstring_t, &data, "Password", amxc_var_dyncast(cstring_t, pass));
+    amxc_var_add_key(cstring_t, &data, "Proxy", amxc_var_dyncast(cstring_t, proxy));
+    amxc_var_add_key(uint32_t, &data, "ProxyPort", amxc_var_dyncast(uint32_t, port));
 
     when_failed_trace(mod_cellular_execute_function(cell_iface->object, "set-cell-iface-info", &data, &ret),
                       exit, ERROR, "set-cell-iface-info failed");

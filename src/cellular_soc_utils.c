@@ -93,6 +93,7 @@ static const char* CellIfParams[] = {
     "AvailableNetworks",
     "NetworkRequested",
     "NetworkInUse",
+    "X_PRPL-COM_SignalQualityPollingRate",
     "RSSI",
     "RSRP",
     "RSRQ",
@@ -232,6 +233,8 @@ amxd_object_t* cell_iface_info_push(amxd_object_t* object, amxd_param_t* const p
         SAH_TRACEZ_INFO(ME, "Passing APN %s ", amxc_var_dyncast(cstring_t, apn));
         amxc_var_add_key(bool, &data, "Enable", amxc_var_dyncast(bool, new_value));
         amxc_var_add_key(cstring_t, &data, "APN", amxc_var_dyncast(cstring_t, apn));
+    } else if(!strcmp(param->name, "X_PRPL-COM_SignalQualityPollingRate")) {
+        amxc_var_add_key(uint32_t, &data, "X_PRPL-COM_SignalQualityPollingRate", amxc_var_dyncast(uint32_t, new_value));
     } else if(!strcmp(param->name, "PreferredAccessTechnology")) {
         amxc_var_add_key(cstring_t, &data, "PreferredAccessTechnology", amxc_var_dyncast(cstring_t, new_value));
     } else if(!strcmp(param->name, "NetworkRequested")) {

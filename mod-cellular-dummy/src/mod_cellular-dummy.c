@@ -90,6 +90,7 @@ static int init_dummy_cell_iface(dummy_cell_iface_t* cell_iface, const char* nam
         strcpy(cell_iface->available_networks, "Orange,Raspberry,Peach");
         strcpy(cell_iface->network_requested, "Orange");
         strcpy(cell_iface->network_in_use, "Orange");
+        cell_iface->signal_quality_polling_rate = 30;
         cell_iface->rssi = -30;
         cell_iface->rsrp = -50;
         cell_iface->rsrq = -5;
@@ -117,6 +118,7 @@ static int init_dummy_cell_iface(dummy_cell_iface_t* cell_iface, const char* nam
         strcpy(cell_iface->available_networks, "Orange,Blueberry,Apple");
         strcpy(cell_iface->network_requested, "Blueberry");
         strcpy(cell_iface->network_in_use, "Blueberry");
+        cell_iface->signal_quality_polling_rate = 60;
         cell_iface->rssi = -60;
         cell_iface->rsrp = -140;
         cell_iface->rsrq = -5;
@@ -252,6 +254,9 @@ int dummy_iface_set(UNUSED const char* function_name,
             strcpy(cell_iface->status, "Down");
         }
         SAH_TRACEZ_INFO(ME, "Set enable=%d", cell_iface->enable);
+    } else if(GET_ARG(args, "X_PRPL-COM_SignalQualityPollingRate")) {
+        cell_iface->signal_quality_polling_rate = GET_UINT32(args, "X_PRPL-COM_SignalQualityPollingRate");
+        SAH_TRACEZ_INFO(ME, "Set signal_quality_polling_rate=%u", cell_iface->signal_quality_polling_rate);
     } else if(GET_ARG(args, "PreferredAccessTechnology")) {
         strncpy(cell_iface->preferred_access_tech, GET_CHAR(args, "PreferredAccessTechnology"), 127);
         SAH_TRACEZ_INFO(ME, "Set preferred_access_tech=%s", cell_iface->preferred_access_tech);
@@ -296,6 +301,7 @@ int dummy_iface_retrieve(UNUSED const char* function_name,
     amxc_var_add_key(cstring_t, ret, "AvailableNetworks", cell_iface->available_networks);
     amxc_var_add_key(cstring_t, ret, "NetworkRequested", cell_iface->network_requested);
     amxc_var_add_key(cstring_t, ret, "NetworkInUse", cell_iface->network_in_use);
+    amxc_var_add_key(uint32_t, ret, "X_PRPL-COM_SignalQualityPollingRate", cell_iface->signal_quality_polling_rate);
     amxc_var_add_key(int32_t, ret, "RSSI", cell_iface->rssi);
     amxc_var_add_key(int32_t, ret, "RSRP", cell_iface->rsrp);
     amxc_var_add_key(int32_t, ret, "RSRQ", cell_iface->rsrq);

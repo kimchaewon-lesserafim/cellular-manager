@@ -6,11 +6,6 @@
      * @version V1.0
      */
     %persistent object Cellular {
-       /**
-        * Enable/disable Cellular plug-in.
-        * @version 1.0
-        */
-        %persistent bool '${prefix_}Enable' = false;
 
         /**
         * Only Cellular modules that are added to this comma separated list can be configured
@@ -20,15 +15,6 @@
         * @version 1.0
         */
         %protected %read-only csv_string SupportedControllers = "mod-cellular-libmm";
-
-
-        /**
-         * Status of the Cellular plug-in.
-         * @version 1.0
-          */
-        %read-only string '${prefix_}Status' = "Disabled" {
-            on action validate call check_enum ["Disabled", "Error", "Enabled"];
-        }
 
         /**
         * Configures the module that should be used to apply this Cellular DataModel
@@ -157,7 +143,7 @@
              *
              * @version V1.0
              */
-            %read-only bool Upstream;
+            %read-only bool Upstream = true;
 
             /**
              * International Mobile Station Equipment Identity number, represented as a 15 digit string (digits 0-9).
@@ -178,8 +164,8 @@
              * - UMTSHSPA (UMTS with High Speed Packet Access (HSPA [3GPP-HSPA])
              * - CDMA2000OneX
              * - CDMA2000HRPD
-             * - LTE"
-             * - NR" (5G New Radio, added in 2.14)
+             * - LTE
+             * - NR (5G New Radio, added in 2.14)
              *
              * @version 1.0
              */
@@ -232,6 +218,14 @@
              */
             %read-only string NetworkInUse {
                 on action validate call check_maximum_length 64;
+            }
+
+           /**
+            * Setup signal quality information polling, in seconds.
+            * @version 1.0
+            */
+            %persistent uint32 '${prefix_}SignalQualityPollingRate' = 30 {
+                on action write call cell_iface_write;
             }
 
             /**

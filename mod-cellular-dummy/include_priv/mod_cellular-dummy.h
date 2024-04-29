@@ -105,6 +105,7 @@ typedef struct _cell_dummy_iface {
     char available_networks[128];
     char network_requested[65];
     char network_in_use[65];
+    uint32_t signal_quality_polling_rate;
     int32_t rssi;
     int32_t rsrp;
     int32_t rsrq;

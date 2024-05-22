@@ -59,6 +59,7 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
+#include "mod_sahtrace.odl";
 
 %config {
     name = "cellular-manager";
@@ -66,7 +67,7 @@
     storage-type = "odl";
     storage-path = "${rw_data_path}/${name}";
     dm-eventing-enabled = true;
-    import-dbg = true;
+    //import-dbg = true;
 
     // prefix for vendor specific objects and/or parameters
     prefix_ = "X_PRPL-COM_";
@@ -86,18 +87,18 @@
 
     sahtrace = {
         type = "syslog",
-        level = 200
+        level = "${default_log_level}"
     };
 
     trace-zones = {
-        "main" = 500,
-        "actions" = 500,
-        "events" = 500,
-        "utils" = 500,
-        "nm_populate" = 500,
-        "cellular_mib" = 500,
-        "dummy" = 500,
-        "libmm" = 500
+        "main" = "${default_trace_zone_level}",
+        "actions" = "${default_trace_zone_level}",
+        "events" = "${default_trace_zone_level}",
+        "utils" = "${default_trace_zone_level}",
+        "nm_populate" = "${default_trace_zone_level}",
+        "cellular_mib" = "${default_trace_zone_level}",
+        "dummy" = "${default_trace_zone_level}",
+        "libmm" = "${default_trace_zone_level}"
     };
 
     cellular-manager = {
@@ -119,7 +120,6 @@ import "${name}.so" as "${name}";
 import "mod-dmstats.so";
 import "mod-dmext.so" as dmext;
 import "mod-netmodel.so" as "${mod_name}";
-#include "mod_sahtrace.odl";
 
 include "${definition_file}";
 

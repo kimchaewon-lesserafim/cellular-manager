@@ -52,7 +52,7 @@
          *
          * @version V1.0
          */
-        %persistent object Interface[] {
+        %read-only %persistent object Interface[] {
             on action destroy call cell_iface_instance_removed;
             on action read call cell_iface_read;
 
@@ -169,8 +169,20 @@
              *
              * @version 1.0
              */
-            %read-only csv_string SupportedAccessTechnologies;
-           
+            %read-only csv_string SupportedAccessTechnologies {
+                on action validate call check_enum
+                [
+                    "GPRS",
+                    "EDGE",
+                    "UMTS",
+                    "UMTSHSPA",
+                    "CDMA2000OneX",
+                    "CDMA2000HRPD",
+                    "LTE",
+                    "NR"
+                ];
+            }
+
             /**
              * The value MUST be a member of the list reported by the
              * SupportedAccessTechnologies parameter, or else be Auto.
@@ -439,8 +451,6 @@
          * @version V1.0
          */
         %persistent object AccessPoint[] {
-            on action destroy call cell_ap_instance_removed;
-
             /**
              * The number of entries in the AccessPoint table.
              *

@@ -245,6 +245,9 @@ amxd_status_t cell_iface_new(cell_iface_t** cell_iface, amxd_object_t* cellif_ob
 
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &data, "InternalName", (*cell_iface)->name_intf);
+    amxc_var_add_key(cstring_t, &data, "Name", (*cell_iface)->netdev_intf);
+
+    SAH_TRACEZ_INFO(ME, "Executing function for name: %s netdev_name: %s", (*cell_iface)->name_intf, (*cell_iface)->netdev_intf);
 
     when_failed_trace(mod_cellular_execute_function((*cell_iface)->object, "create-cell-iface", &data, &ret),
                       clean, ERROR, "create-cell-iface failed");
@@ -341,6 +344,7 @@ exit:
 }
 
 static void set_nm_ip_flag_query(cell_iface_t* cell_iface) {
+    SAH_TRACEZ_IN(ME);
     amxc_string_t flags;
     amxc_var_t params;
     bool ipv4 = true;
@@ -381,6 +385,7 @@ static void set_nm_ip_flag_query(cell_iface_t* cell_iface) {
 exit:
     amxc_var_clean(&params);
     amxc_string_clean(&flags);
+    SAH_TRACEZ_OUT(ME);
 }
 
 static void cleanup_nm_queries(cell_iface_t* cell_iface) {

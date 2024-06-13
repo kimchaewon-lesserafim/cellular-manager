@@ -72,7 +72,7 @@
 
 static amxc_llist_t* dummy_cell_ifaces = NULL;
 
-static int init_dummy_cell_iface(dummy_cell_iface_t* cell_iface, const char* name_intf) {
+static int init_dummy_cell_iface(dummy_cell_iface_t* cell_iface, const char* name_intf, const char* netdev_name) {
     int rv = -1;
 
     SAH_TRACEZ_INFO(ME, "initializing dummy cell iface for name: %s", name_intf);
@@ -83,6 +83,7 @@ static int init_dummy_cell_iface(dummy_cell_iface_t* cell_iface, const char* nam
         cell_iface->enable = true;
         strcpy(cell_iface->status, "Up");
         strcpy(cell_iface->name, name_intf);
+        strcpy(cell_iface->netdev_name, netdev_name);
         strcpy(cell_iface->imei, "863781016084494");
         strcpy(cell_iface->supported_access_tech, "GPRS,EDGE,UMTS,LTE");
         strcpy(cell_iface->preferred_access_tech, "LTE");
@@ -111,6 +112,7 @@ static int init_dummy_cell_iface(dummy_cell_iface_t* cell_iface, const char* nam
         cell_iface->enable = true;
         strcpy(cell_iface->status, "Up");
         strcpy(cell_iface->name, name_intf);
+        strcpy(cell_iface->netdev_name, netdev_name);
         strcpy(cell_iface->imei, "863781016084495");
         strcpy(cell_iface->supported_access_tech, "GPRS,EDGE,UMTS,LTE");
         strcpy(cell_iface->preferred_access_tech, "Auto");
@@ -136,7 +138,7 @@ static int init_dummy_cell_iface(dummy_cell_iface_t* cell_iface, const char* nam
         strcpy(cell_iface->bearer.ipv4_subnetmask, "255.255.255.128");
         strcpy(cell_iface->bearer.dns_servers, "10.0.0.2");
     } else {
-        SAH_TRACEZ_ERROR(ME, "Unable to initialize cell interface with name: %s", name_intf);
+        SAH_TRACEZ_ERROR(ME, "Unable to initialize cell interface with name: %s netdev: %s", name_intf, netdev_name);
         goto exit;
     }
 
@@ -151,6 +153,7 @@ int dummy_iface_create(UNUSED const char* function_name,
                        UNUSED amxc_var_t* ret) {
     int retval = -1;
     const char* if_name = NULL;
+    const char* netdev_name = NULL;
 
     when_null_trace(args, exit, ERROR, "Passed args is NULL");
 
@@ -159,17 +162,20 @@ int dummy_iface_create(UNUSED const char* function_name,
     if_name = GET_CHAR(args, "InternalName");
     when_null_trace(if_name, exit, ERROR, "Passed interface name is NULL");
 
-    SAH_TRACEZ_INFO(ME, "creating dummy cell iface info for name: %s", if_name);
+    netdev_name = GET_CHAR(args, "Name");
+    when_null_trace(netdev_name, exit, ERROR, "Passed netdev interface name is NULL");
+
+    SAH_TRACEZ_INFO(ME, "creating dummy cell iface info for name: %s netdev:%s", if_name, netdev_name);
 
     dummy_cell_iface_t* cell_iface = calloc(1, sizeof(dummy_cell_iface_t));
     when_null_trace(cell_iface, exit, ERROR, "Unable to allocate memory");
 
-    retval = init_dummy_cell_iface(cell_iface, if_name);
-    when_failed_trace(retval, clean, ERROR, "Failed to initialize dummy cell interface %s:", if_name);
+    retval = init_dummy_cell_iface(cell_iface, if_name, netdev_name);
+    when_failed_trace(retval, clean, ERROR, "Failed to initialize dummy cell interface %s: netdev:%s", if_name, netdev_name);
 
     amxc_llist_append(dummy_cell_ifaces, &cell_iface->it);
 
-    SAH_TRACEZ_NOTICE(ME, "allocated dummy cell iface for %s", if_name);
+    SAH_TRACEZ_NOTICE(ME, "allocated dummy cell iface for %s netdev %s", if_name, netdev_name);
 
     retval = 0;
 

@@ -97,7 +97,8 @@ typedef struct _cell_dummy_usim {
 typedef struct _cell_dummy_iface {
     bool enable;
     char status[8];
-    char name[16]; // Equals to DM Parameter InternalName
+    char name[16];        // Equals to DM Parameter InternalName
+    char netdev_name[16]; // Equals to DM Parameter Name
     char imei[16];
     char supported_access_tech[128];
     char preferred_access_tech[128];

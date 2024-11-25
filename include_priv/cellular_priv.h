@@ -106,8 +106,6 @@ typedef struct _cell_iface {
     netmodel_query_t* q_ip_flag;                       // The netmodel query for monitoring the ipv4/ipv6 flag on cell interface.
     amxb_subscription_t* netdev_status_subscription;   // subscription to be informed of status updates in NetDev
     amxb_subscription_t* netdev_new_link_subscription; // subscription to be informed of new matching links, added in NetDev
-    char* name_usim;                                   // internal SIM name used to reference via Separation-Of-Concerns layer
-    char* name_bearer;                                 // internal Bearer name used to reference via Separation-Of-Concerns layer
     uint32_t last_change;                              // time definition for time of last status change
 } cell_iface_t;
 

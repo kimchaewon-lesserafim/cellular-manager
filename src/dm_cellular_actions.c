@@ -123,36 +123,6 @@ exit:
     return status;
 }
 
-static amxd_status_t cellular_info_read(amxd_object_t* const object,
-                                        amxd_param_t* const param,
-                                        amxd_action_t reason,
-                                        cellular_info_fetch_t cellular_fetch,
-                                        const amxc_var_t* const args,
-                                        amxc_var_t* const retval,
-                                        void* priv) {
-    amxd_status_t status = amxd_status_unknown_error;
-
-    SAH_TRACEZ_INFO(ME, "%s reason: %d ", amxd_object_get_name(object, AMXD_OBJECT_NAMED), reason);
-
-    if(reason != action_object_read) {
-        SAH_TRACEZ_NOTICE(ME, "wrong reason, expected action_object_read(%d) got %d", action_object_read, reason);
-        status = amxd_status_invalid_action;
-        goto exit;
-    }
-
-    amxd_object_t* cellular_info = (*cellular_fetch)(object);
-
-    status = amxd_action_object_read(cellular_info,
-                                     param,
-                                     reason,
-                                     args,
-                                     retval,
-                                     priv);
-
-exit:
-    return status;
-}
-
 amxd_status_t _cell_iface_write(amxd_object_t* const object,
                                 amxd_param_t* const param,
                                 amxd_action_t reason,
@@ -160,42 +130,6 @@ amxd_status_t _cell_iface_write(amxd_object_t* const object,
                                 amxc_var_t* const retval,
                                 void* priv) {
     return cellular_info_write(object, param, reason, cell_iface_info_push, args, retval, priv);
-}
-
-amxd_status_t _cell_iface_read(amxd_object_t* const object,
-                               amxd_param_t* const param,
-                               amxd_action_t reason,
-                               const amxc_var_t* const args,
-                               amxc_var_t* const retval,
-                               void* priv) {
-    return cellular_info_read(object, param, reason, cell_iface_info_fetch, args, retval, priv);
-}
-
-amxd_status_t _usim_info_write(amxd_object_t* const object,
-                               amxd_param_t* const param,
-                               amxd_action_t reason,
-                               const amxc_var_t* const args,
-                               amxc_var_t* const retval,
-                               void* priv) {
-    return cellular_info_write(object, param, reason, cell_usim_info_push, args, retval, priv);
-}
-
-amxd_status_t _usim_info_read(amxd_object_t* const object,
-                              amxd_param_t* const param,
-                              amxd_action_t reason,
-                              const amxc_var_t* const args,
-                              amxc_var_t* const retval,
-                              void* priv) {
-    return cellular_info_read(object, param, reason, cell_usim_info_fetch, args, retval, priv);
-}
-
-amxd_status_t _bearer_info_read(amxd_object_t* const object,
-                                amxd_param_t* const param,
-                                amxd_action_t reason,
-                                const amxc_var_t* const args,
-                                amxc_var_t* const retval,
-                                void* priv) {
-    return cellular_info_read(object, param, reason, cell_bearer_info_fetch, args, retval, priv);
 }
 
 amxd_status_t _lastchange_on_read(amxd_object_t* const object,

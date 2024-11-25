@@ -6,10 +6,10 @@
             parameter InternalName = "/org/freedesktop/ModemManager1/Modem/{{cellular_count}}";
             parameter Enable = "true";
             object USIM {
-                parameter InternalName = "/org/freedesktop/ModemManager1/SIM/{{cellular_count}}";
+                parameter 'PIN' = "";
+                parameter 'PINCheck' = "Off";
             }
             object Bearer {
-                parameter InternalName = "/org/freedesktop/ModemManager1/Bearer/{{cellular_count}}";
             }
         }
 {% cellular_count++ %}

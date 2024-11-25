@@ -64,6 +64,7 @@
 #include <debug/sahtrace_macros.h>
 
 #include "cellular_priv.h"
+#include "cellular_utils.h"
 
 #define ME "main"
 
@@ -95,14 +96,15 @@ static int dm_mngr_load_controllers(void) {
         rv = amxm_so_open(&so, name, amxc_string_get(&mod_path, 0));
         SAH_TRACEZ_INFO(ME, "Loading controller '%s' %s", name, rv ? "failed" : "successful");
         if(rv != 0) {
+            SAH_TRACEZ_ERROR(ME, "Failed to load controller %s, dummy module will be used", name);
+
             cellular.mods_are_loaded = false;
             amxc_string_setf(&mod_path, "%s/%s.so", mod_dir, DUMMY_CELLULAR_MOD_NAME);
             SAH_TRACEZ_INFO(ME, "Loading controller '%s' (file = %s)",
                             DUMMY_CELLULAR_MOD_NAME,
                             amxc_string_get(&mod_path, 0));
             rv = amxm_so_open(&so, DUMMY_CELLULAR_MOD_NAME, amxc_string_get(&mod_path, 0));
-            when_failed_trace(rv, exit, ERROR, "Failed to load any cellular module, cellular manager will not be started");
-            SAH_TRACEZ_ERROR(ME, "Failed to load cellular modules, dummy module will be used");
+            when_failed_trace(rv, exit, ERROR, "Failed to load dummy module, cellular manager will not be started");
             break;
         }
     }
@@ -134,6 +136,8 @@ exit:
 }
 
 static int cellular_cleanup(UNUSED amxd_dm_t* dm, UNUSED amxo_parser_t* parser) {
+    cell_iface_clean_all(amxd_dm_findf(cellular.cellular_dm, "Cellular"));
+
     cellular.cellular_dm = NULL;
     cellular.parser = NULL;
     cellular.netdev_ctx = NULL;

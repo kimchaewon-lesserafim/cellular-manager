@@ -82,13 +82,6 @@ amxd_status_t _lastchange_on_read(amxd_object_t* const object,
                                   amxc_var_t* const retval,
                                   void* priv);
 
-amxd_status_t _cell_iface_read(amxd_object_t* const object,
-                               amxd_param_t* const param,
-                               amxd_action_t reason,
-                               const amxc_var_t* const args,
-                               amxc_var_t* const retval,
-                               void* priv);
-
 amxd_status_t _cell_iface_write(amxd_object_t* const object,
                                 amxd_param_t* const param,
                                 amxd_action_t reason,
@@ -96,34 +89,8 @@ amxd_status_t _cell_iface_write(amxd_object_t* const object,
                                 amxc_var_t* const retval,
                                 void* priv);
 
-amxd_object_t* cell_iface_info_fetch(amxd_object_t* object);
 amxd_object_t* cell_iface_info_push(amxd_object_t* object, amxd_param_t* const param, const amxc_var_t* const new_value);
 
-
-amxd_status_t _usim_info_read(amxd_object_t* const object,
-                              amxd_param_t* const param,
-                              amxd_action_t reason,
-                              const amxc_var_t* const args,
-                              amxc_var_t* const retval,
-                              void* priv);
-
-amxd_status_t _usim_info_write(amxd_object_t* const object,
-                               amxd_param_t* const param,
-                               amxd_action_t reason,
-                               const amxc_var_t* const args,
-                               amxc_var_t* const retval,
-                               void* priv);
-
-amxd_object_t* cell_usim_info_fetch(amxd_object_t* object);
-amxd_object_t* cell_usim_info_push(amxd_object_t* object, amxd_param_t* const param, const amxc_var_t* const new_value);
-
-amxd_status_t _bearer_info_read(amxd_object_t* const object,
-                                amxd_param_t* const param,
-                                amxd_action_t reason,
-                                const amxc_var_t* const args,
-                                amxc_var_t* const retval,
-                                void* priv);
-amxd_object_t* cell_bearer_info_fetch(amxd_object_t* object);
 
 amxd_status_t _cell_iface_instance_removed(amxd_object_t* object,
                                            amxd_param_t* param,
@@ -138,6 +105,7 @@ amxd_status_t _cell_ap_instance_removed(amxd_object_t* object,
                                         const amxc_var_t* const args,
                                         amxc_var_t* const retval,
                                         void* priv);
+
 #ifdef __cplusplus
 }
 #endif

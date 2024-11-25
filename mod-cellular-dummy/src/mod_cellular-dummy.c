@@ -234,6 +234,15 @@ exit:
     return retval;
 }
 
+int dummy_iface_destroy_all(UNUSED const char* function_name,
+                            UNUSED amxc_var_t* args,
+                            UNUSED amxc_var_t* ret) {
+    SAH_TRACEZ_NOTICE(ME, "Destroy all dummy cell interfaces");
+    amxc_llist_delete(&dummy_cell_ifaces, dummy_iface_delete);
+
+    return 0;
+}
+
 int dummy_iface_set(UNUSED const char* function_name,
                     amxc_var_t* args,
                     UNUSED amxc_var_t* ret) {
@@ -353,7 +362,8 @@ int dummy_usim_set(UNUSED const char* function_name,
     if(GET_ARG(args, "PINCheck")) {
         strncpy(cell_usim->pin_check, GET_CHAR(args, "PINCheck"), 15);
         SAH_TRACEZ_INFO(ME, "Set pin_check=%s", cell_usim->pin_check);
-    } else if(GET_ARG(args, "PIN")) {
+    }
+    if(GET_ARG(args, "PIN")) {
         strncpy(cell_usim->pin, GET_CHAR(args, "PIN"), 4);
         SAH_TRACEZ_INFO(ME, "Set pin=%s", cell_usim->pin);
     }
@@ -450,6 +460,7 @@ static AMXM_CONSTRUCTOR dummy_module_start(void) {
     amxm_module_register(&mod, so, MOD_CELLULAR_CTRL);
     amxm_module_add_function(mod, "create-cell-iface", dummy_iface_create);
     amxm_module_add_function(mod, "destroy-cell-iface", dummy_iface_destroy);
+    amxm_module_add_function(mod, "destroy-all-cell-ifaces", dummy_iface_destroy_all);
     amxm_module_add_function(mod, "set-cell-iface-info", dummy_iface_set);
     amxm_module_add_function(mod, "retrieve-cell-iface-info", dummy_iface_retrieve);
     amxm_module_add_function(mod, "set-cell-usim-info", dummy_usim_set);

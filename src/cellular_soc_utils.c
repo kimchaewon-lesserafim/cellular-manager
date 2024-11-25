@@ -81,10 +81,9 @@
 #define ME "utils"
 
 /**
- * Definition for the Cellular interface parameters
+ * Definition for the Cellular interface read-only parameters
  */
 static const char* CellIfParams[] = {
-    "Enable",
     "Status",
     "IMEI",
     "SupportedAccessTechnologies",
@@ -103,23 +102,24 @@ static const char* CellIfParams[] = {
 };
 
 /**
- * Definition for the USIM parameters
+ * Definition for the USIM read-only parameters
  */
 static const char* USIMParams[] = {
+    "InternalName",
     "Status",
     "IMSI",
     "ICCID",
     "MSISDN",
-    "PINCheck",
-    "PIN",
     NULL
 };
 
 /**
- * Definition for the Bearer parameters
+ * Definition for the Bearer read-only parameters
  */
 static const char* BearerParams[] = {
+    "InternalName",
     "IPAddress",
+    "GatewayIPAddress",
     "SubnetMask",
     "DNSServers",
     NULL
@@ -141,6 +141,12 @@ static const char* get_cellular_ctrl(void) {
     return cellular_ctrl_name;
 }
 
+static amxd_object_t* find_accesspoint_obj(uint32_t iface_idx) {
+    amxd_dm_t* dm = cellular_get_dm();
+    amxd_object_t* obj = amxd_dm_findf(dm, "Cellular.AccessPoint.[Enable && Interface==\"Device.Cellular.Interface.%u.\"].", iface_idx);
+
+    return obj;
+}
 
 int mod_cellular_execute_function(amxd_object_t* cellular_obj, const char* function, amxc_var_t* data, amxc_var_t* ret) {
     const char* cellular_ctrl = NULL;
@@ -158,49 +164,27 @@ exit:
     return rv;
 }
 
-static void cellular_info_fill(amxd_object_t* cell_obj, const char* params[], amxc_var_t* cell_entry) {
+static void cellular_info_fill_trans(amxd_object_t* cell_obj, amxd_trans_t* trans,
+                                     const char* params[], amxc_var_t* cell_entry) {
     amxd_param_t* param = NULL;
     uint32_t type = 0;
     int status = 0;
+    amxc_var_t conv_var;
 
+    amxc_var_init(&conv_var);
+    amxd_trans_select_object(trans, cell_obj);
     for(int i = 0; params[i] != NULL; i++) {
         param = amxd_object_get_param_def(cell_obj, params[i]);
         type = amxc_var_type_of(&param->value);
-        status = amxc_var_convert(&param->value, GET_ARG(cell_entry, params[i]), type);
+        status = amxc_var_convert(&conv_var, GET_ARG(cell_entry, params[i]), type);
+        when_failed_trace(status, exit, ERROR, "failed to covert parameter %s value", params[i]);
+        status = amxd_trans_set_param(trans, params[i], &conv_var);
         when_failed_trace(status, exit, ERROR, "failed to set parameter %s", params[i]);
     }
 
 exit:
+    amxc_var_clean(&conv_var);
     return;
-}
-
-amxd_object_t* cell_iface_info_fetch(amxd_object_t* object) {
-    amxc_var_t data;
-    amxc_var_t ret;
-    cell_iface_t* cell_iface = NULL;
-
-    when_null_trace(object, exit, ERROR, "object is NULL");
-    when_failed_trace(amxc_var_init(&ret), exit, ERROR, "Failed to init ret");
-    when_failed_trace(amxc_var_init(&data), exit, ERROR, "Failed to init data");
-
-    cell_iface = (cell_iface_t*) object->priv;
-    when_null_trace(cell_iface, exit, INFO, "cell_iface is still NULL");
-    when_null_trace(cell_iface->name_intf, exit, ERROR, "Internal interface name must be set");
-
-
-    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &data, "InternalName", cell_iface->name_intf);
-
-    SAH_TRACEZ_INFO(ME, "%s, fetching data for InternalName:%s", amxd_object_get_name(object, AMXD_OBJECT_NAMED), cell_iface->name_intf);
-
-    when_failed_trace(mod_cellular_execute_function(object, "retrieve-cell-iface-info", &data, &ret),
-                      exit, ERROR, "retrieve-cell-iface-info failed");
-    cellular_info_fill(object, CellIfParams, &ret);
-
-exit:
-    amxc_var_clean(&data);
-    amxc_var_clean(&ret);
-    return object;
 }
 
 amxd_object_t* cell_iface_info_push(amxd_object_t* object, amxd_param_t* const param, const amxc_var_t* const new_value) {
@@ -225,21 +209,24 @@ amxd_object_t* cell_iface_info_push(amxd_object_t* object, amxd_param_t* const p
 
     if(!strcmp(param->name, "Enable")) {
         amxd_dm_t* dm = cellular_get_dm();
-        amxd_object_t* ap_obj = amxd_dm_findf(dm, "Cellular.AccessPoint.1.");
-        if(!ap_obj) {
-            SAH_TRACEZ_ERROR(ME, "%s is null", amxd_object_get_name(ap_obj, AMXD_OBJECT_NAMED));
-        }
+        amxd_object_t* cell_obj = amxd_dm_findf(dm, "Cellular");
+        when_null_trace(cell_obj, exit, ERROR, "Cellular not found");
+        const amxc_var_t* roaming = amxd_object_get_param_value(cell_obj, "RoamingEnabled");
+        amxd_object_t* ap_obj = find_accesspoint_obj(amxd_object_get_index(object));
+        when_null_trace(ap_obj, exit, ERROR, "AccessPoint not found");
         const amxc_var_t* apn = amxd_object_get_param_value(ap_obj, "APN");
         const amxc_var_t* user = amxd_object_get_param_value(ap_obj, "Username");
         const amxc_var_t* pass = amxd_object_get_param_value(ap_obj, "Password");
         const amxc_var_t* proxy = amxd_object_get_param_value(ap_obj, "Proxy");
         const amxc_var_t* port = amxd_object_get_param_value(ap_obj, "ProxyPort");
-        SAH_TRACEZ_INFO(ME, "Passing APN %s user:%s pass:%s proxy:%s:%u", amxc_var_dyncast(cstring_t, apn),
+        SAH_TRACEZ_INFO(ME, "Passing APN %s roaming:%s user:%s pass:%s proxy:%s:%u", amxc_var_dyncast(cstring_t, apn),
+                        (amxc_var_dyncast(bool, roaming) ? "true" : "false"),
                         amxc_var_dyncast(cstring_t, user), amxc_var_dyncast(cstring_t, pass),
                         amxc_var_dyncast(cstring_t, proxy), amxc_var_dyncast(uint32_t, port));
 
         amxc_var_add_key(bool, &data, "Enable", amxc_var_dyncast(bool, new_value));
         amxc_var_add_key(cstring_t, &data, "APN", amxc_var_dyncast(cstring_t, apn));
+        amxc_var_add_key(bool, &data, "RoamingEnabled", amxc_var_dyncast(bool, roaming));
         amxc_var_add_key(cstring_t, &data, "UserName", amxc_var_dyncast(cstring_t, user));
         amxc_var_add_key(cstring_t, &data, "Password", amxc_var_dyncast(cstring_t, pass));
         amxc_var_add_key(cstring_t, &data, "Proxy", amxc_var_dyncast(cstring_t, proxy));
@@ -254,98 +241,6 @@ amxd_object_t* cell_iface_info_push(amxd_object_t* object, amxd_param_t* const p
 
     when_failed_trace(mod_cellular_execute_function(object, "set-cell-iface-info", &data, &ret),
                       exit, ERROR, "set-cell-iface-info failed");
-exit:
-    amxc_var_clean(&data);
-    amxc_var_clean(&ret);
-    return object;
-}
-
-
-amxd_object_t* cell_usim_info_fetch(amxd_object_t* object) {
-    amxc_var_t data;
-    amxc_var_t ret;
-    cell_iface_t* cell_iface = NULL;
-
-    when_null_trace(object, exit, ERROR, "object is NULL");
-    when_failed_trace(amxc_var_init(&ret), exit, ERROR, "Failed to init ret");
-    when_failed_trace(amxc_var_init(&data), exit, ERROR, "Failed to init data");
-    amxd_object_t* obj_cell_if = amxd_object_get_parent(object);
-    cell_iface = (cell_iface_t*) obj_cell_if->priv;
-    when_null_trace(cell_iface, exit, INFO, "cell_iface is still NULL");
-    when_null_trace(cell_iface->name_usim, exit, ERROR, "Internal USIM name must be set");
-
-    SAH_TRACEZ_INFO(ME, "%s, fetching usim data", amxd_object_get_name(object, AMXD_OBJECT_NAMED));
-
-    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &data, "InternalName", cell_iface->name_usim);
-
-    when_failed_trace(mod_cellular_execute_function(object, "retrieve-cell-usim-info", &data, &ret),
-                      exit, ERROR, "retrieve-usim-cell-info failed");
-    cellular_info_fill(object, USIMParams, &ret);
-
-exit:
-    amxc_var_clean(&data);
-    amxc_var_clean(&ret);
-    return object;
-}
-
-amxd_object_t* cell_usim_info_push(amxd_object_t* object, amxd_param_t* const param, const amxc_var_t* const new_value) {
-    amxc_var_t data;
-    amxc_var_t ret;
-    cell_iface_t* cell_iface = NULL;
-
-    when_null_trace(object, exit, ERROR, "object is NULL");
-    when_failed_trace(amxc_var_init(&ret), exit, ERROR, "Failed to init ret");
-    when_failed_trace(amxc_var_init(&data), exit, ERROR, "Failed to init data");
-    amxd_object_t* obj_cell_if = amxd_object_get_parent(object);
-    cell_iface = (cell_iface_t*) obj_cell_if->priv;
-
-    when_null_trace(cell_iface, exit, INFO, "cell_iface info is still NULL");
-    when_null_trace(cell_iface->name_usim, exit, ERROR, "Internal USIM name must be set");
-    when_null_trace(param, exit, ERROR, "Passed param argument is NULL");
-    when_null_trace(new_value, exit, ERROR, "Passed new_value argument is NULL");
-
-    SAH_TRACEZ_INFO(ME, "%s, Setting %s", amxd_object_get_name(object, AMXD_OBJECT_NAMED), param->name);
-
-    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &data, "InternalName", cell_iface->name_usim);
-
-    if(!strcmp(param->name, "PINCheck")) {
-        amxc_var_add_key(cstring_t, &data, "PINCheck", amxc_var_dyncast(cstring_t, new_value));
-    } else if(!strcmp(param->name, "PIN")) {
-        amxc_var_add_key(cstring_t, &data, "PIN", amxc_var_dyncast(cstring_t, new_value));
-    }
-
-    when_failed_trace(mod_cellular_execute_function(object, "set-cell-usim-info", &data, &ret),
-                      exit, ERROR, "set-cell-usim-info failed");
-exit:
-    amxc_var_clean(&data);
-    amxc_var_clean(&ret);
-    return object;
-}
-
-amxd_object_t* cell_bearer_info_fetch(amxd_object_t* object) {
-    amxc_var_t data;
-    amxc_var_t ret;
-    cell_iface_t* cell_iface = NULL;
-
-    when_null_trace(object, exit, ERROR, "object is NULL");
-    when_failed_trace(amxc_var_init(&ret), exit, ERROR, "Failed to init ret");
-    when_failed_trace(amxc_var_init(&data), exit, ERROR, "Failed to init data");
-    amxd_object_t* obj_cell_if = amxd_object_get_parent(object);
-    cell_iface = (cell_iface_t*) obj_cell_if->priv;
-    when_null_trace(cell_iface, exit, INFO, "cell_iface is still NULL");
-    when_null_trace(cell_iface->name_bearer, exit, ERROR, "Internal bearer name must be set");
-
-    SAH_TRACEZ_INFO(ME, "%s, fetching bearer data", amxd_object_get_name(object, AMXD_OBJECT_NAMED));
-
-    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &data, "InternalName", cell_iface->name_bearer);
-
-    when_failed_trace(mod_cellular_execute_function(object, "retrieve-cell-bearer-info", &data, &ret),
-                      exit, ERROR, "retrieve-bearer-cell-info failed");
-    cellular_info_fill(object, BearerParams, &ret);
-
 exit:
     amxc_var_clean(&data);
     amxc_var_clean(&ret);
@@ -410,20 +305,23 @@ int set_cell_iface_enabled(cell_iface_t* cell_iface, bool enable) {
     amxc_var_add_key(bool, &data, "Enable", enable);
 
     amxd_dm_t* dm = cellular_get_dm();
-    amxd_object_t* ap_obj = amxd_dm_findf(dm, "Cellular.AccessPoint.1.");
-    if(!ap_obj) {
-        SAH_TRACEZ_ERROR(ME, "%s is null", amxd_object_get_name(ap_obj, AMXD_OBJECT_NAMED));
-    }
+    amxd_object_t* cell_obj = amxd_dm_findf(dm, "Cellular");
+    when_null_trace(cell_obj, exit, ERROR, "Cellular not found");
+    const amxc_var_t* roaming = amxd_object_get_param_value(cell_obj, "RoamingEnabled");
+    amxd_object_t* ap_obj = find_accesspoint_obj(amxd_object_get_index(cell_iface->object));
+    when_null_trace(ap_obj, exit, ERROR, "AccessPoint not found");
     const amxc_var_t* apn = amxd_object_get_param_value(ap_obj, "APN");
     const amxc_var_t* user = amxd_object_get_param_value(ap_obj, "Username");
     const amxc_var_t* pass = amxd_object_get_param_value(ap_obj, "Password");
     const amxc_var_t* proxy = amxd_object_get_param_value(ap_obj, "Proxy");
     const amxc_var_t* port = amxd_object_get_param_value(ap_obj, "ProxyPort");
-    SAH_TRACEZ_INFO(ME, "Passing APN %s user:%s pass:%s proxy:%s:%u", amxc_var_dyncast(cstring_t, apn),
+    SAH_TRACEZ_INFO(ME, "Passing APN %s roaming:%s user:%s pass:%s proxy:%s:%u", amxc_var_dyncast(cstring_t, apn),
+                    (amxc_var_dyncast(bool, roaming) ? "true" : "false"),
                     amxc_var_dyncast(cstring_t, user), amxc_var_dyncast(cstring_t, pass),
                     amxc_var_dyncast(cstring_t, proxy), amxc_var_dyncast(uint32_t, port));
 
     amxc_var_add_key(cstring_t, &data, "APN", amxc_var_dyncast(cstring_t, apn));
+    amxc_var_add_key(bool, &data, "RoamingEnabled", amxc_var_dyncast(bool, roaming));
     amxc_var_add_key(cstring_t, &data, "UserName", amxc_var_dyncast(cstring_t, user));
     amxc_var_add_key(cstring_t, &data, "Password", amxc_var_dyncast(cstring_t, pass));
     amxc_var_add_key(cstring_t, &data, "Proxy", amxc_var_dyncast(cstring_t, proxy));
@@ -441,3 +339,74 @@ exit:
     amxc_var_clean(&ret);
     return rv;
 }
+
+int set_cell_iface_usim(cell_iface_t* cell_iface, const char* pincheck, const char* pin) {
+    int rv = -1;
+    amxc_var_t data;
+    amxc_var_t ret;
+
+    when_failed_trace(amxc_var_init(&ret), exit, ERROR, "Failed to init ret");
+    when_failed_trace(amxc_var_init(&data), exit, ERROR, "Failed to init data");
+
+    when_null_trace(cell_iface, exit, ERROR, "Passed cell_iface info is NULL");
+    when_null_trace(cell_iface->object, exit, ERROR, "cell_iface object is NULL");
+    when_null_trace(cell_iface->name_intf, exit, ERROR, "Internal interface name must be set");
+
+    SAH_TRACEZ_INFO(ME, "%s.USIM, Setting PINCheck=%s PIN=%s",
+                    amxd_object_get_name(cell_iface->object, AMXD_OBJECT_NAMED),
+                    pincheck ? pincheck : "(unchanged)",
+                    pin ? pin : "(unchanged)");
+
+    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &data, "InternalName", cell_iface->name_intf);
+    amxc_var_add_key(cstring_t, &data, "PIN", pin);
+    amxc_var_add_key(cstring_t, &data, "PINCheck", pincheck);
+
+    when_failed_trace(mod_cellular_execute_function(cell_iface->object, "set-cell-usim-info", &data, &ret),
+                      exit, ERROR, "set-cell-usim-info failed");
+
+    rv = 0;
+
+exit:
+    amxc_var_clean(&data);
+    amxc_var_clean(&ret);
+    return rv;
+}
+
+void cell_iface_fill_trans(cell_iface_t* cell_iface, amxd_trans_t* trans) {
+    amxc_var_t data;
+    amxc_var_t ret;
+    amxd_dm_t* dm = cellular_get_dm();
+    amxd_object_t* usim_object;
+    amxd_object_t* bearer_object;
+
+    when_failed_trace(amxc_var_init(&ret), exit, ERROR, "Failed to init ret");
+    when_failed_trace(amxc_var_init(&data), exit, ERROR, "Failed to init data");
+    when_null_trace(cell_iface, exit, INFO, "cell_iface is NULL");
+    when_null_trace(cell_iface->name_intf, exit, ERROR, "Internal interface name must be set");
+    when_null_trace(cell_iface->object, exit, ERROR, "Object is NULL");
+
+    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &data, "InternalName", cell_iface->name_intf);
+
+    when_failed_trace(mod_cellular_execute_function(cell_iface->object, "retrieve-cell-iface-info", &data, &ret),
+                      exit, ERROR, "retrieve-cell-iface-info failed");
+    cellular_info_fill_trans(cell_iface->object, trans, CellIfParams, &ret);
+
+    usim_object = amxd_dm_findf(dm, "%s.USIM", amxd_object_get_path(cell_iface->object, AMXD_OBJECT_INDEXED));
+    when_null_trace(usim_object, exit, ERROR, "USIM object not found");
+    when_failed_trace(mod_cellular_execute_function(cell_iface->object, "retrieve-cell-usim-info", &data, &ret),
+                      exit, ERROR, "retrieve-cell-usim-info failed");
+    cellular_info_fill_trans(usim_object, trans, USIMParams, &ret);
+
+    bearer_object = amxd_dm_findf(dm, "%s.Bearer", amxd_object_get_path(cell_iface->object, AMXD_OBJECT_INDEXED));
+    when_null_trace(bearer_object, exit, ERROR, "Bearer object not found");
+    when_failed_trace(mod_cellular_execute_function(cell_iface->object, "retrieve-cell-bearer-info", &data, &ret),
+                      exit, ERROR, "retrieve-cell-bearer-info failed");
+    cellular_info_fill_trans(bearer_object, trans, BearerParams, &ret);
+
+exit:
+    amxc_var_clean(&data);
+    amxc_var_clean(&ret);
+}
+

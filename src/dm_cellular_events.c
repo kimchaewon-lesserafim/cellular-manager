@@ -130,83 +130,29 @@ void _cell_iface_enable_changed(UNUSED const char* const sig_name,
     when_failed_trace(ret, exit, ERROR, "Failed to %s cell interface %s: %d",
                       enable ? "enable" : "disable", cell_iface->name_intf, ret);
 
-    if(GETP_BOOL(data, "parameters.Enable.to")) {
-        dm_cell_iface_update_status(cell_iface, "Up");
-    } else {
-        dm_cell_iface_update_status(cell_iface, "Down");
-    }
+    dm_cell_iface_update_status(cell_iface);
 
 exit:
     return;
 }
 
-void _cell_usim_name_changed(UNUSED const char* const sig_name,
-                             const amxc_var_t* const data,
-                             UNUSED void* const priv) {
-    amxd_object_t* obj = amxd_dm_signal_get_object(cellular_get_dm(), data);
+void _cell_iface_usim_info_changed(UNUSED const char* const sig_name,
+                                   const amxc_var_t* const data,
+                                   UNUSED void* const priv) {
+    int ret = -1;
+    amxd_object_t* usim_obj = amxd_dm_signal_get_object(cellular_get_dm(), data);
+    amxd_object_t* obj = amxd_object_get_parent(usim_obj);
     cell_iface_t* cell_iface = NULL;
-    const char* usim_name = GETP_CHAR(data, "parameters.InternalName.to");
-
-    when_null_trace(usim_name, exit, ERROR, "usim name is null");
+    const char* pincheck = GETP_CHAR(data, "parameters.PINCheck.to");
+    const char* pin = GETP_CHAR(data, "parameters.PIN.to");
 
     when_null_trace(obj, exit, ERROR, "Could not get object");
-    amxd_object_t* obj_cell_if = amxd_object_get_parent(obj);
-
-    when_null_trace(obj_cell_if, exit, ERROR, "Could not get parent object");
-    cell_iface = (cell_iface_t*) obj_cell_if->priv;
-
+    cell_iface = (cell_iface_t*) obj->priv;
     when_null_trace(cell_iface, exit, ERROR, "Object private data is null");
-    SAH_TRACEZ_INFO(ME, "Cell usim name %s changed to %s", cell_iface->name_usim, usim_name);
-
-    strncpy(cell_iface->name_usim, usim_name, 64);
-
-#if 0
-    ret = cell_iface_set_enabled(cell_iface, enable);
-    when_failed_trace(ret, exit, ERROR, "Failed to %s cell interface %s: %d",
-                      enable ? "enable" : "disable", cell_iface->name_intf, ret);
-
-    if(GETP_BOOL(data, "parameters.Enable.to")) {
-        dm_cell_iface_update_status(cell_iface, "Up");
-    } else {
-        dm_cell_iface_update_status(cell_iface, "Down");
-    }
-#endif
-
-exit:
-    return;
-}
-
-void _cell_bearer_name_changed(UNUSED const char* const sig_name,
-                               const amxc_var_t* const data,
-                               UNUSED void* const priv) {
-    amxd_object_t* obj = amxd_dm_signal_get_object(cellular_get_dm(), data);
-    cell_iface_t* cell_iface = NULL;
-    const char* bearer_name = GETP_CHAR(data, "parameters.InternalName.to");
-
-    when_null_trace(bearer_name, exit, ERROR, "bearer name is null");
-
-    when_null_trace(obj, exit, ERROR, "Could not get object");
-    amxd_object_t* obj_cell_if = amxd_object_get_parent(obj);
-
-    when_null_trace(obj_cell_if, exit, ERROR, "Could not get parent object");
-    cell_iface = (cell_iface_t*) obj_cell_if->priv;
-
-    when_null_trace(cell_iface, exit, ERROR, "Object private data is null");
-    SAH_TRACEZ_INFO(ME, "Cell bearer name %s changed to %s", cell_iface->name_bearer, bearer_name);
-
-    strncpy(cell_iface->name_bearer, bearer_name, 64);
-
-#if 0
-    ret = cell_iface_set_enabled(cell_iface, enable);
-    when_failed_trace(ret, exit, ERROR, "Failed to %s cell interface %s: %d",
-                      enable ? "enable" : "disable", cell_iface->name_intf, ret);
-
-    if(GETP_BOOL(data, "parameters.Enable.to")) {
-        dm_cell_iface_update_status(cell_iface, "Up");
-    } else {
-        dm_cell_iface_update_status(cell_iface, "Down");
-    }
-#endif
+    SAH_TRACEZ_INFO(ME, "Cell interface %s USIM PIN setup changed", cell_iface->name_intf);
+    ret = set_cell_iface_usim(cell_iface, pincheck, pin);
+    when_failed_trace(ret, exit, ERROR, "Failed to setup USIM PIN on cell interface %s: %d",
+                      cell_iface->name_intf, ret);
 
 exit:
     return;

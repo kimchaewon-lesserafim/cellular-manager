@@ -90,47 +90,10 @@ static void _netdev_link_state_cb(UNUSED const char* const sig_name,
     new_state = GETP_CHAR(data, "parameters.State.to");
 
     SAH_TRACEZ_INFO(ME, "%s State changed from %s to %s", cell_iface->object->name, old_state, new_state);
-    dm_cell_iface_update_status(cell_iface, new_state);
+    dm_cell_iface_update_status(cell_iface);
 
 exit:
     return;
-}
-
-/**
- * @brief Sets the Status parameter for the cell_iface->object to the current State value in NetDev
- * @param cell_iface pointer to cell_iface_t structure
- * @param ctx pointer to the bus context that provides NetDev.Link.
- */
-static void netdev_link_get_initial_state(cell_iface_t* cell_iface, amxb_bus_ctx_t* ctx) {
-    int rv = AMXB_ERROR_UNKNOWN;
-    amxc_var_t data;
-    const char* new_state = NULL;
-    amxc_string_t rel_path;
-
-    amxc_string_init(&rel_path, 0);
-    amxc_var_init(&data);
-
-    when_null(cell_iface, exit);
-
-    if(ctx != NULL) {
-        amxc_string_setf(&rel_path, "NetDev.Link.[Name==\"%s\"].State", cell_iface->netdev_intf);
-        rv = amxb_get(ctx, amxc_string_get(&rel_path, 0), 0, &data, 1);
-        if(rv != AMXB_STATUS_OK) {
-            SAH_TRACEZ_ERROR(ME, "NetDev link[%s] not found", cell_iface->netdev_intf);
-        } else {
-            new_state = GETP_CHAR(&data, "0.0.State");
-        }
-    }
-    if(new_state == NULL) {
-        SAH_TRACEZ_ERROR(ME, "netdev status for %s could not be found", cell_iface->netdev_intf);
-        new_state = "Error";
-    }
-
-    dm_cell_iface_update_status(cell_iface, new_state);
-
-exit:
-    amxc_string_clean(&rel_path);
-    amxc_var_clean(&data);
 }
 
 /**
@@ -146,7 +109,7 @@ static void _netdev_new_link_added_cb(UNUSED const char* const sig_name,
     cell_iface = (cell_iface_t*) priv;
 
     SAH_TRACEZ_INFO(ME, "%s interface was added to NetDev", cell_iface->netdev_intf);
-    netdev_link_get_initial_state(cell_iface, cellular_get_netdev_ctx());
+    dm_cell_iface_update_status(cell_iface);
 
 exit:
     return;
@@ -156,47 +119,27 @@ exit:
 /**
  * @brief Changes the objects status in the datamodel
  * @param cellular the pointer to cellular info structure
- * @param status char* value containing the NetDev state
  * @return amxd_status_ok when the all actions are applied, otherwise an other error code and no changes in the data model are done.
  */
-amxd_status_t dm_cell_iface_update_status(cell_iface_t* cell_iface, const char* status) {
+amxd_status_t dm_cell_iface_update_status(cell_iface_t* cell_iface) {
     amxd_status_t rv = amxd_status_invalid_function_argument;
     amxd_dm_t* dm = cellular_get_dm();
     amxd_trans_t trans;
-    const char* new_status = NULL;
-
-    SAH_TRACEZ_INFO(ME, "Updating status: %s", status);
 
     amxd_trans_init(&trans);
 
     when_null_trace(cell_iface, exit, ERROR, "cell_iface can not be NULL, can not change state");
     when_null_trace(cell_iface->object, exit, ERROR, "object should not be NULL, can not change state");
-    when_str_empty(status, exit);
 
-    if(strcmp(status, "NotPresent") == 0) {
-        new_status = "NotPresent";
-    } else if(strcmp(status, "Down") == 0) {
-        new_status = "Down";
-    } else if(strcmp(status, "LowerLayerDown") == 0) {
-        new_status = "LowerLayerDown";
-    } else if(strcmp(status, "Dormant") == 0) {
-        new_status = "Dormant";
-    } else if(strcmp(status, "Up") == 0) {
-        new_status = "Up";
-    } else if(strcmp(status, "Error") == 0) {
-        new_status = "Error";
-    } else {
-        new_status = "Unknown";
-    }
+    SAH_TRACEZ_INFO(ME, "Updating status of %s", amxd_object_get_path(cell_iface->object, AMXD_OBJECT_INDEXED));
 
     amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
-    amxd_trans_select_object(&trans, cell_iface->object);
-    amxd_trans_set_value(cstring_t, &trans, "Status", new_status);
+    amxd_trans_set_attr(&trans, amxd_tattr_change_prot, true);
+    cell_iface_fill_trans(cell_iface, &trans);
     rv = amxd_trans_apply(&trans, dm);
+    when_failed_trace(rv, exit, ERROR, "Status update of %s failed with error %d", amxd_object_get_path(cell_iface->object, AMXD_OBJECT_INDEXED), rv)
 
     cell_iface->last_change = get_system_uptime();
-
-    SAH_TRACEZ_INFO(ME, "New status: %s last_change:%d", new_status, cell_iface->last_change);
 
 exit:
     amxd_trans_clean(&trans);
@@ -235,12 +178,6 @@ amxd_status_t cell_iface_new(cell_iface_t** cell_iface, amxd_object_t* cellif_ob
     (*cell_iface)->netdev_intf = (char*) calloc(1, 65);
     when_null_status((*cell_iface)->netdev_intf, clean, rv = amxd_status_out_of_mem);
     strncpy((*cell_iface)->netdev_intf, netdev_intf, 64);
-    (*cell_iface)->name_usim = (char*) calloc(1, 65);
-    when_null_status((*cell_iface)->name_usim, clean, rv = amxd_status_out_of_mem);
-    strcpy((*cell_iface)->name_usim, "");
-    (*cell_iface)->name_bearer = (char*) calloc(1, 65);
-    when_null_status((*cell_iface)->name_bearer, clean, rv = amxd_status_out_of_mem);
-    strcpy((*cell_iface)->name_bearer, "");
     (*cell_iface)->object = cellif_obj;
 
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
@@ -256,8 +193,6 @@ amxd_status_t cell_iface_new(cell_iface_t** cell_iface, amxd_object_t* cellif_ob
 
 clean:
     if(rv != amxd_status_ok) {
-        free((*cell_iface)->name_bearer);
-        free((*cell_iface)->name_usim);
         free((*cell_iface)->netdev_intf);
         free((*cell_iface)->name_intf);
         free(*cell_iface);
@@ -295,12 +230,37 @@ amxd_status_t cell_iface_clean(cell_iface_t** cell_iface) {
 
     amxb_subscription_delete(&(*cell_iface)->netdev_status_subscription);
     amxb_subscription_delete(&(*cell_iface)->netdev_new_link_subscription);
-    free((*cell_iface)->name_bearer);
-    free((*cell_iface)->name_usim);
     free((*cell_iface)->netdev_intf);
     free((*cell_iface)->name_intf);
     free(*cell_iface);
     *cell_iface = NULL;
+
+    rv = amxd_status_ok;
+
+exit:
+    amxc_var_clean(&data);
+    amxc_var_clean(&ret);
+    return rv;
+}
+
+/**
+ * @brief Cleanup all cellular interfaces from controller module
+ * @param cell_obj pointer to the cellular object
+ */
+amxd_status_t cell_iface_clean_all(amxd_object_t* cell_obj) {
+    amxd_status_t rv = amxd_status_invalid_function_argument;
+    amxc_var_t data;
+    amxc_var_t ret;
+
+    when_null_trace(cell_obj, exit, ERROR, "Passed argument is NULL");
+
+    when_failed_trace(amxc_var_init(&data), exit, ERROR, "Failed to init data");
+    when_failed_trace(amxc_var_init(&ret), exit, ERROR, "Failed to init ret");
+
+    SAH_TRACEZ_INFO(ME, "freeing all cell_ifaces info");
+
+    when_failed_trace(mod_cellular_execute_function(cell_obj, "destroy-all-cell-ifaces", &data, &ret),
+                      exit, ERROR, "destroy-all-cell-ifaces failed");
 
     rv = amxd_status_ok;
 
@@ -345,24 +305,28 @@ exit:
 
 static void set_nm_ip_flag_query(cell_iface_t* cell_iface) {
     SAH_TRACEZ_IN(ME);
-    amxc_string_t flags;
-    amxc_var_t params;
+    amxb_bus_ctx_t* bus_ctx = amxb_be_who_has("Device.Ethernet.Link.");
+    amxc_string_t flags, ethlink_sel_str;
+    amxc_var_t params, ethlink;
     bool ipv4 = true;
     bool ipv6 = false;
+    const char* ethlink_path;
 
+    amxc_var_init(&params);
+    amxc_var_init(&ethlink);
+    amxc_string_init(&flags, 0);
+    amxc_string_init(&ethlink_sel_str, 0);
 
     when_null(cell_iface, exit);
     when_null(cell_iface->netdev_intf, exit);
+    when_null(cell_iface->object, exit);
+    when_null(bus_ctx, exit);
 
 //    amxd_object_get_params(cell_iface->intf_obj, &params, amxd_dm_access_protected);
 //    ipv4 = GET_BOOL(&params, "IPCPEnable");
 //    ipv6 = GET_BOOL(&params, "IPv6CPEnable");
-//    lowerlayer_intf = GET_CHAR(&params, "LowerLayers");
 
     when_false(ipv4 || ipv6, exit);
-
-    amxc_var_init(&params);
-    amxc_string_init(&flags, 0);
 
     amxc_string_set(&flags, "cellular");
     if(ipv4) {
@@ -372,19 +336,27 @@ static void set_nm_ip_flag_query(cell_iface_t* cell_iface) {
         amxc_string_appendf(&flags, " %s", "ipv6");
     }
 
-    cell_iface->q_ip_flag = netmodel_openQuery_getIntfs((const char*) "Device.Ethernet.Link.6.",
-                                                        "netdev-up", amxc_string_get(&flags, 0),
+    amxc_string_setf(&ethlink_sel_str, "Device.Ethernet.Link.[LowerLayers==\"Device.Cellular.Interface.%u\"].Name",
+                     amxd_object_get_index(cell_iface->object));
+    amxb_get(bus_ctx, amxc_string_get(&ethlink_sel_str, 0), 0, &ethlink, 5);
+    ethlink_path = amxc_var_key(GETP_ARG(&ethlink, "0.0"));
+    when_null_trace(ethlink_path, exit, ERROR, "Cannot find Device.Ethernet.Link interface");
+
+    cell_iface->q_ip_flag = netmodel_openQuery_getIntfs(ethlink_path,
+                                                        "cellular-manager", amxc_string_get(&flags, 0),
                                                         netmodel_traverse_up,
                                                         client_flags_netmodel_cb, (void*) cell_iface);
     if(cell_iface->q_ip_flag != NULL) {
-        SAH_TRACEZ_INFO(ME, "Query to get IP state for intf %s ok", "Device.Ethernet.Link.6.");
+        SAH_TRACEZ_INFO(ME, "Query to get IP state for intf %s ok", ethlink_path);
     } else {
-        SAH_TRACEZ_ERROR(ME, "Failed to add a query to netmodel to get IP state");
+        SAH_TRACEZ_ERROR(ME, "Failed to add a query to netmodel to get IP state of %s", ethlink_path);
     }
 
 exit:
     amxc_var_clean(&params);
+    amxc_var_clean(&ethlink);
     amxc_string_clean(&flags);
+    amxc_string_clean(&ethlink_sel_str);
     SAH_TRACEZ_OUT(ME);
 }
 
@@ -472,7 +444,7 @@ void netdev_link_state_subscription_new(cell_iface_t* cell_iface) {
     amxb_subscription_new(&(cell_iface->netdev_status_subscription), ctx, "NetDev.Link.",
                           amxc_string_get(&expr, 0), _netdev_link_state_cb, cell_iface);
     when_null_trace(cell_iface->netdev_status_subscription, exit, WARNING, "failed to create subscription");
-    netdev_link_get_initial_state(cell_iface, ctx);
+    dm_cell_iface_update_status(cell_iface);
 
 exit:
     amxc_string_clean(&expr);

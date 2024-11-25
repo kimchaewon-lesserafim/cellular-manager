@@ -54,7 +54,6 @@
          */
         %read-only %persistent object Interface[] {
             on action destroy call cell_iface_instance_removed;
-            on action read call cell_iface_read;
 
             /**
              * The number of entries in the Interface table.
@@ -299,8 +298,6 @@
              * @version V1.0
              */
             %persistent object USIM {
-                on action read call usim_info_read;
-
                 /**
                  * The current status of the USIM card. Enumeration of:
                  *
@@ -320,9 +317,7 @@
                  * The Internal textual name of the USIM to reference as assigned by the CPE.
                  * @version V1.0
                  */
-                %persistent %protected string InternalName {
-                    on action validate call check_maximum_length 64;
-                }
+                %read-only %protected string InternalName;
 
                 /**
                  * International Mobile Subscriber Identity represented as a string with either 14 or 15 digits (digits 0-9).
@@ -380,7 +375,6 @@
                  */
                 %persistent string PINCheck = "Reboot" {
                     on action validate call check_enum ["OnNetworkAccess", "Reboot", "Off"];
-                    on action write call usim_info_write;
                 }
 
                 /**
@@ -393,38 +387,39 @@
                 %persistent string PIN {
                     on action read call hide_value;
                     on action validate call check_maximum_length 4;
-                    on action write call usim_info_write;
                 }
             }
 
-            %persistent %protected object Bearer {
-                on action read call bearer_info_read;
-
+            %read-only %protected object Bearer {
                 /**
                  * The Internal textual name of the Bearer to reference as assigned by the CPE.
                  * @version V1.0
                  */
-                %persistent %protected string InternalName {
-                    on action validate call check_maximum_length 64;
-                }
+                %protected %read-only string InternalName;
 
                 /**
                  * The IPv4 address internally assigned by cellular network.
                  * @version V1.0
                  */
-                %protected string IPAddress = "";
+                %protected %read-only string IPAddress = "";
+
+                /**
+                 * The IPv4 default gateway internally assigned by cellular network.
+                 * @version V1.0
+                 */
+                %protected %read-only string GatewayIPAddress = "";
 
                 /**
                  * The IPv4 subnetmask internally assigned by cellular network.
                  * @version V1.0
                  */
-                %protected string SubnetMask = "";
+                %protected %read-only string SubnetMask = "";
 
                 /**
                  * The DNS servers internally assigned by cellular network.
                  * @version V1.0
                  */
-                %protected string DNSServers = "";
+                %protected %read-only string DNSServers = "";
             }
 
             /**
@@ -548,17 +543,16 @@
     on event "dm:object-changed" call cell_iface_enable_changed
         filter 'path matches "Cellular\.Interface\.[0-9]+\.$" && contains("parameters.Enable")';
     // USIM events
-    on event "dm:object-changed" call cell_usim_name_changed
-        filter 'path matches "Cellular\.Interface\.[0-9]+\.USIM\.$" && contains("parameters.InternalName")';
-    // Bearer events
-    on event "dm:object-changed" call cell_bearer_name_changed
-        filter 'path matches "Cellular\.Interface\.[0-9]+\.Bearer\.$" && contains("parameters.InternalName")';
+    on event "dm:object-changed" call cell_iface_usim_info_changed
+        filter 'path matches "Cellular\.Interface\.[0-9]+\.USIM.$" &&
+                (contains("parameters.PIN") ||
+                 contains("parameters.PINCheck"))';
     // Access Point events
     on event "dm:instance-added" call cell_ap_added
         filter 'path == "Cellular.AccessPoint."';
     on event "dm:object-changed" call cell_ap_enable_changed
         filter 'path matches "Cellular\.AccessPoint\.[0-9]+\.$" && contains("parameters.Enable")';
     // uncomment for debugging (only logs to syslog)
-    on event "*" call print_event
-        filter 'path matches "Cellular\..*"';
+    // on event "*" call print_event
+    //    filter 'path matches "Cellular\..*"';
 }

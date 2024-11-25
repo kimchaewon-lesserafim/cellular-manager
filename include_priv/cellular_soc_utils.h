@@ -71,6 +71,9 @@ extern "C"
 int mod_cellular_execute_function(amxd_object_t* cellular_obj, const char* function, amxc_var_t* data, amxc_var_t* ret);
 
 int set_cell_iface_enabled(cell_iface_t* cell_iface, bool enable);
+int set_cell_iface_usim(cell_iface_t* cell_iface, const char* pincheck, const char* pin);
+
+void cell_iface_fill_trans(cell_iface_t* cell_iface, amxd_trans_t* trans);
 
 #ifdef __cplusplus
 }

@@ -280,6 +280,12 @@ root@prplOS:/# cat /etc/amx/netmodel/mibs/cellular.odl
         string IPAddress;
 
         /**
+        * maps TR181 "GatewayIPAddress"
+        * @version 1.0
+        */
+        string GatewayIPAddress;
+
+        /**
         * maps TR181 "SubnetMask"
         * @version 1.0
         */
@@ -443,6 +449,7 @@ Cellular.Interface.1.X_PRPL-COM_SignalQualityPollingRate=0
 Cellular.Interface.1.Bearer.
 Cellular.Interface.1.Bearer.DNSServers="212.224.129.94,212.224.129.90"
 Cellular.Interface.1.Bearer.IPAddress="10.210.126.113"
+Cellular.Interface.1.Bearer.GatewayIPAddress="10.210.126.114"
 Cellular.Interface.1.Bearer.InternalName="/org/freedesktop/ModemManager1/Bearer/0"
 Cellular.Interface.1.Bearer.SubnetMask="255.255.255.252"
 Cellular.Interface.1.Stats.

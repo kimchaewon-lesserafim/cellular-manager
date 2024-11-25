@@ -125,6 +125,10 @@ int dummy_iface_destroy(const char* function_name,
                         amxc_var_t* args,
                         amxc_var_t* ret);
 
+int dummy_iface_destroy_all(const char* function_name,
+                            amxc_var_t* args,
+                            amxc_var_t* ret);
+
 int dummy_iface_set(const char* function_name,
                     amxc_var_t* args,
                     amxc_var_t* ret);

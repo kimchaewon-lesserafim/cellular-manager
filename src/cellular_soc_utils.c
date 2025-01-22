@@ -63,12 +63,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <sys/ioctl.h>
-#include <errno.h>
-#include <net/if.h>
-#include <linux/sockios.h>
-#include <linux/if_vlan.h>
-
 #include <debug/sahtrace.h>
 #include <debug/sahtrace_macros.h>
 
@@ -84,6 +78,7 @@
  * Definition for the Cellular interface read-only parameters
  */
 static const char* CellIfParams[] = {
+    "InternalName",
     "Status",
     "IMEI",
     "SupportedAccessTechnologies",
@@ -165,7 +160,7 @@ exit:
 }
 
 static void cellular_info_fill_trans(amxd_object_t* cell_obj, amxd_trans_t* trans,
-                                     const char* params[], amxc_var_t* cell_entry) {
+                                     const char* params[], const amxc_var_t* cell_entry) {
     amxd_param_t* param = NULL;
     uint32_t type = 0;
     int status = 0;
@@ -198,14 +193,13 @@ amxd_object_t* cell_iface_info_push(amxd_object_t* object, amxd_param_t* const p
 
     cell_iface = (cell_iface_t*) object->priv;
     when_null_trace(cell_iface, exit, INFO, "cell_iface is still NULL");
-    when_null_trace(cell_iface->name_intf, exit, ERROR, "Internal interface name must be set");
     when_null_trace(param, exit, ERROR, "Passed param argument is NULL");
     when_null_trace(new_value, exit, ERROR, "Passed new_value argument is NULL");
 
     SAH_TRACEZ_INFO(ME, "%s, Setting %s", amxd_object_get_name(object, AMXD_OBJECT_NAMED), param->name);
 
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &data, "InternalName", cell_iface->name_intf);
+    amxc_var_add_key(cstring_t, &data, "ObjectPath", amxd_object_get_path(object, AMXD_OBJECT_INDEXED));
 
     if(!strcmp(param->name, "Enable")) {
         amxd_dm_t* dm = cellular_get_dm();
@@ -247,45 +241,6 @@ exit:
     return object;
 }
 
-static int set_netdev_if_enabled(const char* name, bool enable) {
-    int rv = -1;
-    int fd = -1;
-    struct ifreq ifreq;
-
-    fd = socket(AF_INET, SOCK_STREAM, 0);
-    if(fd < 0) {
-        SAH_TRACEZ_ERROR(ME, "creation of socket failed with error: %s", strerror(errno));
-        rv = 2;
-        goto exit;
-    }
-
-    strncpy(ifreq.ifr_name, name, IF_NAMESIZE);
-    ifreq.ifr_name[IF_NAMESIZE - 1] = '\0';
-    SAH_TRACEZ_INFO(ME, "Set netdev_if \"%s\" %s", name, enable ? "up" : "down");
-    if(ioctl(fd, SIOCGIFFLAGS, &ifreq) == -1) {
-        SAH_TRACEZ_ERROR(ME, "Get flags of netdev if \"%s\" failed: %d (%s)", name, errno, strerror(errno));
-        rv = 2;
-        goto exit;
-    }
-
-    if(enable) {
-        ifreq.ifr_flags |= (IFF_UP | IFF_NOARP);
-    } else {
-        ifreq.ifr_flags &= ~(IFF_UP | IFF_NOARP);
-    }
-
-    if(ioctl(fd, SIOCSIFFLAGS, &ifreq) == -1) {
-        SAH_TRACEZ_ERROR(ME, "Get flags of netdev if \"%s\" failed: %d (%s)", name, errno, strerror(errno));
-        rv = 3;
-        goto exit;
-    }
-    rv = 0;
-
-exit:
-    close(fd);
-    return rv;
-}
-
 int set_cell_iface_enabled(cell_iface_t* cell_iface, bool enable) {
     int rv = -1;
     amxc_var_t data;
@@ -296,12 +251,11 @@ int set_cell_iface_enabled(cell_iface_t* cell_iface, bool enable) {
 
     when_null_trace(cell_iface, exit, ERROR, "Passed cell_iface info is NULL");
     when_null_trace(cell_iface->object, exit, ERROR, "cell_iface object is NULL");
-    when_null_trace(cell_iface->name_intf, exit, ERROR, "Internal interface name must be set");
 
     SAH_TRACEZ_INFO(ME, "%s, Setting %s", amxd_object_get_name(cell_iface->object, AMXD_OBJECT_NAMED), enable ? "enabled" : "disabled");
 
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &data, "InternalName", cell_iface->name_intf);
+    amxc_var_add_key(cstring_t, &data, "ObjectPath", amxd_object_get_path(cell_iface->object, AMXD_OBJECT_INDEXED));
     amxc_var_add_key(bool, &data, "Enable", enable);
 
     amxd_dm_t* dm = cellular_get_dm();
@@ -330,8 +284,6 @@ int set_cell_iface_enabled(cell_iface_t* cell_iface, bool enable) {
     when_failed_trace(mod_cellular_execute_function(cell_iface->object, "set-cell-iface-info", &data, &ret),
                       exit, ERROR, "set-cell-iface-info failed");
 
-    when_failed_trace(set_netdev_if_enabled(cell_iface->netdev_intf, enable), exit, ERROR, "set_netdev_if_enabled failed");
-
     rv = 0;
 
 exit:
@@ -350,7 +302,6 @@ int set_cell_iface_usim(cell_iface_t* cell_iface, const char* pincheck, const ch
 
     when_null_trace(cell_iface, exit, ERROR, "Passed cell_iface info is NULL");
     when_null_trace(cell_iface->object, exit, ERROR, "cell_iface object is NULL");
-    when_null_trace(cell_iface->name_intf, exit, ERROR, "Internal interface name must be set");
 
     SAH_TRACEZ_INFO(ME, "%s.USIM, Setting PINCheck=%s PIN=%s",
                     amxd_object_get_name(cell_iface->object, AMXD_OBJECT_NAMED),
@@ -358,7 +309,7 @@ int set_cell_iface_usim(cell_iface_t* cell_iface, const char* pincheck, const ch
                     pin ? pin : "(unchanged)");
 
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &data, "InternalName", cell_iface->name_intf);
+    amxc_var_add_key(cstring_t, &data, "ObjectPath", amxd_object_get_path(cell_iface->object, AMXD_OBJECT_INDEXED));
     amxc_var_add_key(cstring_t, &data, "PIN", pin);
     amxc_var_add_key(cstring_t, &data, "PINCheck", pincheck);
 
@@ -383,11 +334,10 @@ void cell_iface_fill_trans(cell_iface_t* cell_iface, amxd_trans_t* trans) {
     when_failed_trace(amxc_var_init(&ret), exit, ERROR, "Failed to init ret");
     when_failed_trace(amxc_var_init(&data), exit, ERROR, "Failed to init data");
     when_null_trace(cell_iface, exit, INFO, "cell_iface is NULL");
-    when_null_trace(cell_iface->name_intf, exit, ERROR, "Internal interface name must be set");
     when_null_trace(cell_iface->object, exit, ERROR, "Object is NULL");
 
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &data, "InternalName", cell_iface->name_intf);
+    amxc_var_add_key(cstring_t, &data, "ObjectPath", amxd_object_get_path(cell_iface->object, AMXD_OBJECT_INDEXED));
 
     when_failed_trace(mod_cellular_execute_function(cell_iface->object, "retrieve-cell-iface-info", &data, &ret),
                       exit, ERROR, "retrieve-cell-iface-info failed");

@@ -81,34 +81,34 @@ void _cell_iface_added(UNUSED const char* const sig_name,
     cell_iface_t* cell_iface = NULL;
     amxd_object_t* interface_templ_obj = amxd_dm_signal_get_object(dm, data);
     amxd_object_t* interface_obj = NULL;
-    const char* intf_name = GETP_CHAR(data, "parameters.InternalName");
+    char* obj_path;
     const char* netdev_ifname = GETP_CHAR(data, "parameters.Name");
     bool enable = GETP_BOOL(data, "parameters.Enable");
     int ret = -1;
 
+    when_str_empty_trace(netdev_ifname, exit, ERROR, "Empty Name");
     when_null_trace(interface_templ_obj, exit, ERROR, "Could not get template object");
     interface_obj = amxd_object_get_instance(interface_templ_obj, NULL, GET_UINT32(data, "index"));
     when_null_trace(interface_obj, exit, ERROR, "Could not get the added instance");
+    obj_path = amxd_object_get_path(interface_obj, AMXD_OBJECT_INDEXED);
 
     when_not_null(interface_obj->priv, exit);
 
-    SAH_TRACEZ_INFO(ME, "Adding cell interface %s netdev: %s", intf_name != NULL ? intf_name : "",
-                    netdev_ifname != NULL ? netdev_ifname : "");
+    SAH_TRACEZ_INFO(ME, "Adding cell interface %s for netdev %s", obj_path, netdev_ifname);
 
-    rv = cell_iface_new(&cell_iface, interface_obj, intf_name, netdev_ifname);
+    rv = cell_iface_new(&cell_iface, interface_obj, netdev_ifname);
     when_failed_trace(rv, exit, ERROR, "Could not create cell interface");
 
     interface_obj->priv = cell_iface;
-
-    SAH_TRACEZ_NOTICE(ME, "%s, with netdev: %s added", intf_name != NULL ? intf_name : "",
-                      netdev_ifname != NULL ? netdev_ifname : "");
 
     netdev_link_added_subscription_new(cell_iface);
     netdev_link_state_subscription_new(cell_iface);
 
     ret = cell_iface_set_enabled(cell_iface, enable);
     when_failed_trace(ret, exit, ERROR, "Failed to %s cell interface %s: %d",
-                      enable ? "enable" : "disable", cell_iface->name_intf, ret);
+                      enable ? "enable" : "disable", obj_path, ret);
+
+    cell_iface_update_dm(cell_iface);
 
 exit:
     return;
@@ -119,18 +119,20 @@ void _cell_iface_enable_changed(UNUSED const char* const sig_name,
                                 UNUSED void* const priv) {
     int ret = -1;
     amxd_object_t* obj = amxd_dm_signal_get_object(cellular_get_dm(), data);
+    char* obj_path;
     cell_iface_t* cell_iface = NULL;
     bool enable = GETP_BOOL(data, "parameters.Enable.to");
 
     when_null_trace(obj, exit, ERROR, "Could not get object");
+    obj_path = amxd_object_get_path(obj, AMXD_OBJECT_INDEXED);
     cell_iface = (cell_iface_t*) obj->priv;
     when_null_trace(cell_iface, exit, ERROR, "Object private data is null");
-    SAH_TRACEZ_INFO(ME, "Cell interface %s changed to %s", cell_iface->name_intf, enable ? "enabled" : "disabled");
+    SAH_TRACEZ_INFO(ME, "Cell interface %s changed to %s", obj_path, enable ? "enabled" : "disabled");
     ret = cell_iface_set_enabled(cell_iface, enable);
     when_failed_trace(ret, exit, ERROR, "Failed to %s cell interface %s: %d",
-                      enable ? "enable" : "disable", cell_iface->name_intf, ret);
+                      enable ? "enable" : "disable", obj_path, ret);
 
-    dm_cell_iface_update_status(cell_iface);
+    cell_iface_update_dm(cell_iface);
 
 exit:
     return;
@@ -142,17 +144,19 @@ void _cell_iface_usim_info_changed(UNUSED const char* const sig_name,
     int ret = -1;
     amxd_object_t* usim_obj = amxd_dm_signal_get_object(cellular_get_dm(), data);
     amxd_object_t* obj = amxd_object_get_parent(usim_obj);
+    char* obj_path;
     cell_iface_t* cell_iface = NULL;
     const char* pincheck = GETP_CHAR(data, "parameters.PINCheck.to");
     const char* pin = GETP_CHAR(data, "parameters.PIN.to");
 
     when_null_trace(obj, exit, ERROR, "Could not get object");
+    obj_path = amxd_object_get_path(obj, AMXD_OBJECT_INDEXED);
     cell_iface = (cell_iface_t*) obj->priv;
     when_null_trace(cell_iface, exit, ERROR, "Object private data is null");
-    SAH_TRACEZ_INFO(ME, "Cell interface %s USIM PIN setup changed", cell_iface->name_intf);
+    SAH_TRACEZ_INFO(ME, "Cell interface %s USIM PIN setup changed", obj_path);
     ret = set_cell_iface_usim(cell_iface, pincheck, pin);
     when_failed_trace(ret, exit, ERROR, "Failed to setup USIM PIN on cell interface %s: %d",
-                      cell_iface->name_intf, ret);
+                      obj_path, ret);
 
 exit:
     return;

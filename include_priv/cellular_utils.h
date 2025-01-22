@@ -68,12 +68,12 @@ extern "C"
 {
 #endif
 
-amxd_status_t dm_cell_iface_update_status(cell_iface_t* cell_iface);
+amxd_status_t cell_iface_update_dm(cell_iface_t* cell_iface);
+void cell_iface_reset_update_timer(cell_iface_t* cell_iface);
 void netdev_link_added_subscription_new(cell_iface_t* cell_iface);
 void netdev_link_state_subscription_new(cell_iface_t* cell_iface);
 
-amxd_status_t cell_iface_new(cell_iface_t** cell_iface, amxd_object_t* cellif_obj, const char* name_intf,
-                             const char* netdev_intf);
+amxd_status_t cell_iface_new(cell_iface_t** cell_iface, amxd_object_t* cellif_obj, const char* netdev_intf);
 amxd_status_t cell_iface_clean(cell_iface_t** cell_iface);
 amxd_status_t cell_iface_clean_all(amxd_object_t* cell_obj);
 int cell_iface_set_enabled(cell_iface_t* cell_iface, bool enable);

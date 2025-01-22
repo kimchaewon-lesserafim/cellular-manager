@@ -227,13 +227,10 @@ root@prplOS:/# cat /etc/amx/cellular-manager/defaults.d/cellular-manager_defauls
 %populate {
     object Cellular.Interface {
         instance add (Alias = "CELLULAR0", Name = "wwan0") {
-            parameter InternalName = "/org/freedesktop/ModemManager1/Modem/0";
             parameter Enable = "true";
             object USIM {
-                parameter InternalName = "/org/freedesktop/ModemManager1/SIM/0";
             }
             object Bearer {
-                parameter InternalName = "/org/freedesktop/ModemManager1/Bearer/0";
             }
         }
     }
@@ -370,11 +367,7 @@ Logical.Interface.1.LowerLayers="Device.IP.Interface.2."
 
 ## Running the plug-in
 
-Reboot your system, wait until ModemManager detects your modem (see above) and start cellular-manager
-
-```
-root@prplOS:~# /etc/init.d/cellular-manager start
-```
+Reboot your system and wait for modem & cellular managers to start.
 
 Doublecheck the Cellular Datamodel - if cellular modem was successfully connected to the network,
 it should contain IP settings (enable hidden extension paramaters with `protected` keyword in `ubus-cli`).
@@ -498,7 +491,7 @@ root@prplOS:~#
 root@prplOS:~# route -n
 Kernel IP routing table
 Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
-0.0.0.0         0.0.0.0         0.0.0.0         U     0      0        0 wwan0
+0.0.0.0         10.210.126.114  0.0.0.0         U     0      0        0 wwan0
 10.210.126.112  0.0.0.0         255.255.255.252 U     0      0        0 wwan0
 192.168.1.0     0.0.0.0         255.255.255.0   U     0      0        0 br-lan
 192.168.2.0     0.0.0.0         255.255.255.0   U     0      0        0 br-guest
@@ -515,7 +508,20 @@ PING kernel.org (139.178.84.217) 56(84) bytes of data.
 rtt min/avg/max/mdev = 143.450/168.496/183.581/17.833 ms
 root@prplOS:~#
 ```
+Cellular manager will successfully (re)configure modem assigned to Cellular.Interface
+in every scenarios enumerated below:
+* cellular manager restart
+* modem manager restart
+* unplugging and plugging back the same modem
+* unplugging the modem and plugging back a different modem
 
 ## Limitation
 
-* Cellular manager currently supports only static modem configuration (no dynamical adding/removal of cellular modems)
+* Cellular manager currently supports only static IPv4 modem configuration. When
+modem does not return an IPv4 configuration or its type is not static, modem
+will be disconnected immediately and reconnection will not be reattempted until
+modem gets unplugged and plugged back again
+* SIM slot selection is not supported
+* Each modem can be assigned to only one Cellular.Interface object
+* Cellular manager must be the only agent that create bearers on the modem and
+connects/disconnects them

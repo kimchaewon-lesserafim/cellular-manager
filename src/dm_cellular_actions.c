@@ -155,6 +155,10 @@ amxd_status_t _lastchange_on_read(amxd_object_t* const object,
     // this function will also be called for the template object
     when_null(object->priv, skip);
     cell_iface = (cell_iface_t*) object->priv;
+
+    /* Cellular controller is issuing a LastChange read when interface status was changed */
+    cell_iface_reset_update_timer(cell_iface);
+
     uptime = get_system_uptime();
     rv = (uptime > (uint32_t) cell_iface->last_change) ? amxd_status_ok : amxd_status_invalid_value;
     when_failed_trace(rv, skip, ERROR, "UpTime=%d is smaller than last change=%d", uptime, cell_iface->last_change);

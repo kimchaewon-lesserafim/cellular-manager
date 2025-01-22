@@ -52,7 +52,7 @@
          *
          * @version V1.0
          */
-        %read-only %persistent object Interface[] {
+        %persistent object Interface[] {
             on action destroy call cell_iface_instance_removed;
 
             /**
@@ -102,7 +102,7 @@
              *
              * @version V1.0
              */
-            %persistent %unique %key string Name {
+            %read-only %persistent %unique %key string Name {
                 on action validate call check_maximum_length 64;
             }
 
@@ -110,7 +110,7 @@
              * The Internal textual name of the interface to reference as assigned by the CPE.
              * @version V1.0
              */
-            %persistent %protected string InternalName {
+            %read-only %protected string InternalName {
                 on action validate call check_maximum_length 64;
             }
 
@@ -373,7 +373,7 @@
                  *
                  * @version V1.0
                  */
-                %persistent string PINCheck = "Reboot" {
+                %persistent string PINCheck = "Off" {
                     on action validate call check_enum ["OnNetworkAccess", "Reboot", "Off"];
                 }
 
@@ -395,31 +395,31 @@
                  * The Internal textual name of the Bearer to reference as assigned by the CPE.
                  * @version V1.0
                  */
-                %protected %read-only string InternalName;
+                %read-only %protected string InternalName;
 
                 /**
                  * The IPv4 address internally assigned by cellular network.
                  * @version V1.0
                  */
-                %protected %read-only string IPAddress = "";
+                %read-only %protected string IPAddress = "";
 
                 /**
                  * The IPv4 default gateway internally assigned by cellular network.
                  * @version V1.0
                  */
-                %protected %read-only string GatewayIPAddress = "";
+                %read-only %protected string GatewayIPAddress = "";
 
                 /**
                  * The IPv4 subnetmask internally assigned by cellular network.
                  * @version V1.0
                  */
-                %protected %read-only string SubnetMask = "";
+                %read-only %protected string SubnetMask = "";
 
                 /**
                  * The DNS servers internally assigned by cellular network.
                  * @version V1.0
                  */
-                %protected %read-only string DNSServers = "";
+                %read-only %protected string DNSServers = "";
             }
 
             /**

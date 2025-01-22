@@ -5,20 +5,21 @@ name="cellular-manager"
 
 case $1 in
     start|boot)
-	${name} -D
+        ${name} -D
         ;;
     stop|shutdown)
         if [ -f /var/run/${name}.pid ]; then
             kill `cat /var/run/${name}.pid`
         else
             killall ${name}
-	fi
+        fi
         ;;
     debuginfo)
-        ubus-cli "Cellular.?"
+        ubus-cli "protected;Cellular.?"
         ;;
     restart)
         $0 stop
+        sleep 2s
         $0 start
         ;;
     *)

@@ -72,18 +72,19 @@
 
 static amxc_llist_t* dummy_cell_ifaces = NULL;
 
-static int init_dummy_cell_iface(dummy_cell_iface_t* cell_iface, const char* name_intf, const char* netdev_name) {
+static int init_dummy_cell_iface(dummy_cell_iface_t* cell_iface, const char* obj_path, const char* netdev_name) {
     int rv = -1;
 
-    SAH_TRACEZ_INFO(ME, "initializing dummy cell iface for name: %s", name_intf);
+    SAH_TRACEZ_INFO(ME, "initializing dummy cell iface for object %s", obj_path);
     when_null_trace(cell_iface, exit, ERROR, "interface can not be null, invalid argument");
-    when_str_empty(name_intf, exit);
+    when_str_empty(obj_path, exit);
+    when_str_empty(netdev_name, exit);
 
-    if(!strcmp("Modem/0", name_intf)) {
+    strncpy(cell_iface->object_path, obj_path, sizeof(cell_iface->object_path) - 1);
+    if(!strcmp("Cellular.Interface.1", obj_path)) {
         cell_iface->enable = true;
         strcpy(cell_iface->status, "Up");
-        strcpy(cell_iface->name, name_intf);
-        strcpy(cell_iface->netdev_name, netdev_name);
+        strcpy(cell_iface->name, "Modem/0");
         strcpy(cell_iface->imei, "863781016084494");
         strcpy(cell_iface->supported_access_tech, "GPRS,EDGE,UMTS,LTE");
         strcpy(cell_iface->preferred_access_tech, "LTE");
@@ -107,12 +108,12 @@ static int init_dummy_cell_iface(dummy_cell_iface_t* cell_iface, const char* nam
         strcpy(cell_iface->bearer.name, "Bearer/0");
         strcpy(cell_iface->bearer.ipv4_addr, "10.0.0.10");
         strcpy(cell_iface->bearer.ipv4_subnetmask, "255.255.255.128");
+        strcpy(cell_iface->bearer.ipv4_gateway, "10.0.0.11");
         strcpy(cell_iface->bearer.dns_servers, "10.0.0.2");
-    } else if(!strcmp("Modem/1", name_intf)) {
+    } else if(!strcmp("Cellular.Interface.2", obj_path)) {
         cell_iface->enable = true;
         strcpy(cell_iface->status, "Up");
-        strcpy(cell_iface->name, name_intf);
-        strcpy(cell_iface->netdev_name, netdev_name);
+        strcpy(cell_iface->name, "Modem/1");
         strcpy(cell_iface->imei, "863781016084495");
         strcpy(cell_iface->supported_access_tech, "GPRS,EDGE,UMTS,LTE");
         strcpy(cell_iface->preferred_access_tech, "Auto");
@@ -136,11 +137,13 @@ static int init_dummy_cell_iface(dummy_cell_iface_t* cell_iface, const char* nam
         strcpy(cell_iface->bearer.name, "Bearer/1");
         strcpy(cell_iface->bearer.ipv4_addr, "10.0.0.20");
         strcpy(cell_iface->bearer.ipv4_subnetmask, "255.255.255.128");
+        strcpy(cell_iface->bearer.ipv4_gateway, "10.0.0.22");
         strcpy(cell_iface->bearer.dns_servers, "10.0.0.2");
     } else {
-        SAH_TRACEZ_ERROR(ME, "Unable to initialize cell interface with name: %s netdev: %s", name_intf, netdev_name);
+        SAH_TRACEZ_ERROR(ME, "Unable to initialize cell interface %s", obj_path);
         goto exit;
     }
+    strcpy(cell_iface->netdev_name, netdev_name);
 
     rv = 0;
 
@@ -150,32 +153,36 @@ exit:
 
 int dummy_iface_create(UNUSED const char* function_name,
                        amxc_var_t* args,
-                       UNUSED amxc_var_t* ret) {
+                       amxc_var_t* ret) {
     int retval = -1;
-    const char* if_name = NULL;
-    const char* netdev_name = NULL;
+    const char* obj_path = NULL;
+    const char* name = NULL;
 
     when_null_trace(args, exit, ERROR, "Passed args is NULL");
+    when_null_trace(ret, exit, ERROR, "Passed ret is NULL");
 
     when_failed_trace((amxc_var_type_of(args) != AMXC_VAR_ID_HTABLE), exit, ERROR,
                       "args is not an htable");
-    if_name = GET_CHAR(args, "InternalName");
-    when_null_trace(if_name, exit, ERROR, "Passed interface name is NULL");
 
-    netdev_name = GET_CHAR(args, "Name");
-    when_null_trace(netdev_name, exit, ERROR, "Passed netdev interface name is NULL");
+    obj_path = GET_CHAR(args, "ObjectPath");
+    when_str_empty_trace(obj_path, exit, ERROR, "Passed object path is empty");
+    name = GET_CHAR(args, "Name");
+    when_str_empty_trace(name, exit, ERROR, "Passed name is empty");
 
-    SAH_TRACEZ_INFO(ME, "creating dummy cell iface info for name: %s netdev:%s", if_name, netdev_name);
+    SAH_TRACEZ_INFO(ME, "creating dummy cell iface info for object %s netdev name %s", obj_path, name);
 
     dummy_cell_iface_t* cell_iface = calloc(1, sizeof(dummy_cell_iface_t));
     when_null_trace(cell_iface, exit, ERROR, "Unable to allocate memory");
 
-    retval = init_dummy_cell_iface(cell_iface, if_name, netdev_name);
-    when_failed_trace(retval, clean, ERROR, "Failed to initialize dummy cell interface %s: netdev:%s", if_name, netdev_name);
+    retval = init_dummy_cell_iface(cell_iface, obj_path, name);
+    when_failed_trace(retval, clean, ERROR, "Failed to initialize dummy cell interface %s", obj_path);
 
     amxc_llist_append(dummy_cell_ifaces, &cell_iface->it);
 
-    SAH_TRACEZ_NOTICE(ME, "allocated dummy cell iface for %s netdev %s", if_name, netdev_name);
+    SAH_TRACEZ_NOTICE(ME, "Allocated dummy cell iface for %s", obj_path);
+
+    amxc_var_set_type(ret, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, ret, "InternalName", cell_iface->name);
 
     retval = 0;
 
@@ -187,20 +194,18 @@ exit:
     return retval;
 }
 
-
 static void dummy_iface_delete(amxc_llist_it_t* it) {
     dummy_cell_iface_t* cell_iface = amxc_container_of(it, dummy_cell_iface_t, it);
-    SAH_TRACEZ_NOTICE(ME, "deallocating dummy cell iface for %s", cell_iface->name);
+    SAH_TRACEZ_NOTICE(ME, "Deallocating dummy cell iface for %s", cell_iface->object_path);
     free(cell_iface);
 }
 
-
-static dummy_cell_iface_t* find_dummy_cell_iface_by_name(const char* ifname) {
+static dummy_cell_iface_t* find_dummy_cell_iface_by_object_path(const char* object_path) {
     dummy_cell_iface_t* cell_iface;
 
     amxc_llist_for_each(it, dummy_cell_ifaces) {
         cell_iface = amxc_container_of(it, dummy_cell_iface_t, it);
-        if(!strcmp(cell_iface->name, ifname)) {
+        if(!strcmp(cell_iface->object_path, object_path)) {
             return cell_iface;
         }
     }
@@ -211,21 +216,20 @@ int dummy_iface_destroy(UNUSED const char* function_name,
                         amxc_var_t* args,
                         UNUSED amxc_var_t* ret) {
     int retval = -1;
-    const char* if_name = NULL;
+    const char* obj_path = NULL;
 
     when_null_trace(args, exit, ERROR, "Passed args is NULL");
 
     when_failed_trace((amxc_var_type_of(args) != AMXC_VAR_ID_HTABLE), exit, ERROR,
                       "args is not an htable");
-    if_name = GET_CHAR(args, "InternalName");
-    when_null_trace(if_name, exit, ERROR, "Passed interface name is NULL");
+    obj_path = GET_CHAR(args, "ObjectPath");
+    when_null_trace(obj_path, exit, ERROR, "Passed object path is NULL");
 
-    SAH_TRACEZ_INFO(ME, "destroy dummy cell iface for name: %s", if_name);
+    SAH_TRACEZ_INFO(ME, "Destroy dummy cell iface %s", obj_path);
 
-    dummy_cell_iface_t* cell_iface = find_dummy_cell_iface_by_name(if_name);
-    when_null_trace(cell_iface, exit, ERROR, "Dummy interface is not found");
+    dummy_cell_iface_t* cell_iface = find_dummy_cell_iface_by_object_path(obj_path);
+    when_null_trace(cell_iface, exit, ERROR, "Dummy interface %s not found", obj_path);
 
-    SAH_TRACEZ_NOTICE(ME, "%s:Remove from the list and free memory", if_name);
     amxc_llist_it_clean(&cell_iface->it, dummy_iface_delete);
 
     retval = 0;
@@ -247,19 +251,19 @@ int dummy_iface_set(UNUSED const char* function_name,
                     amxc_var_t* args,
                     UNUSED amxc_var_t* ret) {
     int retval = -1;
-    const char* if_name = NULL;
+    const char* obj_path = NULL;
     dummy_cell_iface_t* cell_iface = NULL;
 
     when_null_trace(args, exit, ERROR, "Passed args is NULL");
     when_failed_trace((amxc_var_type_of(args) != AMXC_VAR_ID_HTABLE), exit, ERROR,
                       "args is not an htable");
-    if_name = GET_CHAR(args, "InternalName");
-    when_null_trace(if_name, exit, ERROR, "Passed interface name is NULL");
+    obj_path = GET_CHAR(args, "ObjectPath");
+    when_null_trace(obj_path, exit, ERROR, "Passed object path is NULL");
 
-    cell_iface = find_dummy_cell_iface_by_name(if_name);
-    when_null_trace(cell_iface, exit, ERROR, "Unable to find a dummy iface by name");
+    cell_iface = find_dummy_cell_iface_by_object_path(obj_path);
+    when_null_trace(cell_iface, exit, ERROR, "Dummy interface %s not found", obj_path);
 
-    SAH_TRACEZ_INFO(ME, "Setting for interface: %s", cell_iface->name);
+    SAH_TRACEZ_INFO(ME, "Setting for interface %s", cell_iface->object_path);
 
     if(GET_ARG(args, "Enable")) {
         cell_iface->enable = GET_BOOL(args, "Enable");
@@ -290,24 +294,27 @@ int dummy_iface_retrieve(UNUSED const char* function_name,
                          amxc_var_t* args,
                          amxc_var_t* ret) {
     int retval = -1;
-    const char* if_name = NULL;
+    const char* obj_path = NULL;
     dummy_cell_iface_t* cell_iface = NULL;
 
-    when_null(ret, exit);
     when_null_trace(args, exit, ERROR, "Passed args is NULL");
+    when_null_trace(ret, exit, ERROR, "Passed ret is NULL");
+
     when_failed_trace((amxc_var_type_of(args) != AMXC_VAR_ID_HTABLE), exit, ERROR,
                       "args is not an htable");
 
-    if_name = GET_CHAR(args, "InternalName");
-    when_null_trace(if_name, exit, ERROR, "Passed interface name is NULL");
+    obj_path = GET_CHAR(args, "ObjectPath");
+    when_null_trace(obj_path, exit, ERROR, "Passed object path is NULL");
 
-    cell_iface = find_dummy_cell_iface_by_name(if_name);
-    when_null_trace(cell_iface, exit, ERROR, "Unable to find a dummy iface by name");
+    cell_iface = find_dummy_cell_iface_by_object_path(obj_path);
+    when_null_trace(cell_iface, exit, ERROR, "Dummy interface %s not found", obj_path);
 
-    SAH_TRACEZ_INFO(ME, "get data for %s", cell_iface->name);
+    SAH_TRACEZ_INFO(ME, "get data for %s", cell_iface->object_path);
 
     amxc_var_set_type(ret, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(bool, ret, "Enable", cell_iface->enable);
+    amxc_var_add_key(cstring_t, ret, "InternalName", cell_iface->name);
+    amxc_var_add_key(cstring_t, ret, "Name", cell_iface->netdev_name);
     amxc_var_add_key(cstring_t, ret, "Status", cell_iface->status);
     amxc_var_add_key(cstring_t, ret, "IMEI", cell_iface->imei);
     amxc_var_add_key(cstring_t, ret, "SupportedAccessTechnologies", cell_iface->supported_access_tech);
@@ -329,43 +336,32 @@ exit:
     return retval;
 }
 
-static dummy_cell_usim_t* find_dummy_cell_usim_by_name(const char* usim_name) {
-    dummy_cell_iface_t* cell_iface;
-
-    amxc_llist_for_each(it, dummy_cell_ifaces) {
-        cell_iface = amxc_container_of(it, dummy_cell_iface_t, it);
-        if(!strcmp(cell_iface->usim.name, usim_name)) {
-            return &cell_iface->usim;
-        }
-    }
-    return NULL;
-}
-
 int dummy_usim_set(UNUSED const char* function_name,
                    amxc_var_t* args,
                    UNUSED amxc_var_t* ret) {
     int retval = -1;
-    const char* usim_name = NULL;
-    dummy_cell_usim_t* cell_usim = NULL;
+    const char* obj_path = NULL;
+    dummy_cell_iface_t* cell_iface = NULL;
 
     when_null_trace(args, exit, ERROR, "Passed args is NULL");
     when_failed_trace((amxc_var_type_of(args) != AMXC_VAR_ID_HTABLE), exit, ERROR,
                       "args is not an htable");
-    usim_name = GET_CHAR(args, "InternalName");
-    when_null_trace(usim_name, exit, ERROR, "Passed interface name is NULL");
 
-    cell_usim = find_dummy_cell_usim_by_name(usim_name);
-    when_null_trace(cell_usim, exit, ERROR, "Unable to find a dummy usim by name");
+    obj_path = GET_CHAR(args, "ObjectPath");
+    when_null_trace(obj_path, exit, ERROR, "Passed object path is NULL");
 
-    SAH_TRACEZ_INFO(ME, "Setting for USIM %s", cell_usim->name);
+    cell_iface = find_dummy_cell_iface_by_object_path(obj_path);
+    when_null_trace(cell_iface, exit, ERROR, "Dummy interface %s not found", obj_path);
+
+    SAH_TRACEZ_INFO(ME, "Setting for USIM %s", cell_iface->usim.name);
 
     if(GET_ARG(args, "PINCheck")) {
-        strncpy(cell_usim->pin_check, GET_CHAR(args, "PINCheck"), 15);
-        SAH_TRACEZ_INFO(ME, "Set pin_check=%s", cell_usim->pin_check);
+        strncpy(cell_iface->usim.pin_check, GET_CHAR(args, "PINCheck"), 15);
+        SAH_TRACEZ_INFO(ME, "Set pin_check=%s", cell_iface->usim.pin_check);
     }
     if(GET_ARG(args, "PIN")) {
-        strncpy(cell_usim->pin, GET_CHAR(args, "PIN"), 4);
-        SAH_TRACEZ_INFO(ME, "Set pin=%s", cell_usim->pin);
+        strncpy(cell_iface->usim.pin, GET_CHAR(args, "PIN"), 4);
+        SAH_TRACEZ_INFO(ME, "Set pin=%s", cell_iface->usim.pin);
     }
 
     retval = 0;
@@ -378,29 +374,30 @@ int dummy_usim_retrieve(UNUSED const char* function_name,
                         amxc_var_t* args,
                         amxc_var_t* ret) {
     int retval = -1;
-    const char* usim_name = NULL;
-    dummy_cell_usim_t* cell_usim = NULL;
+    const char* obj_path = NULL;
+    dummy_cell_iface_t* cell_iface = NULL;
 
-    when_null(ret, exit);
     when_null_trace(args, exit, ERROR, "Passed args is NULL");
+    when_null_trace(ret, exit, ERROR, "Passed ret is NULL");
     when_failed_trace((amxc_var_type_of(args) != AMXC_VAR_ID_HTABLE), exit, ERROR,
                       "args is not an htable");
 
-    usim_name = GET_CHAR(args, "InternalName");
-    when_null_trace(usim_name, exit, ERROR, "Passed usim name is NULL");
+    obj_path = GET_CHAR(args, "ObjectPath");
+    when_null_trace(obj_path, exit, ERROR, "Passed object path is NULL");
 
-    cell_usim = find_dummy_cell_usim_by_name(usim_name);
-    when_null_trace(cell_usim, exit, ERROR, "Unable to find a dummy usim by name");
+    cell_iface = find_dummy_cell_iface_by_object_path(obj_path);
+    when_null_trace(cell_iface, exit, ERROR, "Dummy interface %s not found", obj_path);
 
-    SAH_TRACEZ_INFO(ME, "get data for %s", cell_usim->name);
+    SAH_TRACEZ_INFO(ME, "get data for %s", cell_iface->usim.name);
 
     amxc_var_set_type(ret, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, ret, "Status", cell_usim->status);
-    amxc_var_add_key(cstring_t, ret, "IMSI", cell_usim->imsi);
-    amxc_var_add_key(cstring_t, ret, "ICCID", cell_usim->iccid);
-    amxc_var_add_key(cstring_t, ret, "MSISDN", cell_usim->msisdn);
-    amxc_var_add_key(cstring_t, ret, "PINCheck", cell_usim->pin_check);
-    amxc_var_add_key(cstring_t, ret, "PIN", cell_usim->pin);
+    amxc_var_add_key(cstring_t, ret, "InternalName", cell_iface->usim.name);
+    amxc_var_add_key(cstring_t, ret, "Status", cell_iface->usim.status);
+    amxc_var_add_key(cstring_t, ret, "IMSI", cell_iface->usim.imsi);
+    amxc_var_add_key(cstring_t, ret, "ICCID", cell_iface->usim.iccid);
+    amxc_var_add_key(cstring_t, ret, "MSISDN", cell_iface->usim.msisdn);
+    amxc_var_add_key(cstring_t, ret, "PINCheck", cell_iface->usim.pin_check);
+    amxc_var_add_key(cstring_t, ret, "PIN", cell_iface->usim.pin);
 
     retval = 0;
 
@@ -408,42 +405,32 @@ exit:
     return retval;
 }
 
-static dummy_cell_bearer_t* find_dummy_cell_bearer_by_name(const char* bearer_name) {
-    dummy_cell_iface_t* cell_iface;
-
-    amxc_llist_for_each(it, dummy_cell_ifaces) {
-        cell_iface = amxc_container_of(it, dummy_cell_iface_t, it);
-        if(!strcmp(cell_iface->bearer.name, bearer_name)) {
-            return &cell_iface->bearer;
-        }
-    }
-    return NULL;
-}
-
 int dummy_bearer_retrieve(UNUSED const char* function_name,
                           amxc_var_t* args,
                           amxc_var_t* ret) {
     int retval = -1;
-    const char* bearer_name = NULL;
-    dummy_cell_bearer_t* cell_bearer = NULL;
+    const char* obj_path = NULL;
+    dummy_cell_iface_t* cell_iface = NULL;
 
-    when_null(ret, exit);
     when_null_trace(args, exit, ERROR, "Passed args is NULL");
+    when_null_trace(ret, exit, ERROR, "Passed ret is NULL");
     when_failed_trace((amxc_var_type_of(args) != AMXC_VAR_ID_HTABLE), exit, ERROR,
                       "args is not an htable");
 
-    bearer_name = GET_CHAR(args, "InternalName");
-    when_null_trace(bearer_name, exit, ERROR, "Passed bearer name is NULL");
+    obj_path = GET_CHAR(args, "ObjectPath");
+    when_null_trace(obj_path, exit, ERROR, "Passed object path is NULL");
 
-    cell_bearer = find_dummy_cell_bearer_by_name(bearer_name);
-    when_null_trace(cell_bearer, exit, ERROR, "Unable to find a dummy bearer by name");
+    cell_iface = find_dummy_cell_iface_by_object_path(obj_path);
+    when_null_trace(cell_iface, exit, ERROR, "Dummy interface %s not found", obj_path);
 
-    SAH_TRACEZ_INFO(ME, "get data for %s", cell_bearer->name);
+    SAH_TRACEZ_INFO(ME, "get data for %s", cell_iface->bearer.name);
 
     amxc_var_set_type(ret, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, ret, "IPAddress", cell_bearer->ipv4_addr);
-    amxc_var_add_key(cstring_t, ret, "SubnetMask", cell_bearer->ipv4_subnetmask);
-    amxc_var_add_key(cstring_t, ret, "DNSServers", cell_bearer->dns_servers);
+    amxc_var_add_key(cstring_t, ret, "InternalName", cell_iface->bearer.name);
+    amxc_var_add_key(cstring_t, ret, "IPAddress", cell_iface->bearer.ipv4_addr);
+    amxc_var_add_key(cstring_t, ret, "GatewayIPAddress", cell_iface->bearer.ipv4_gateway);
+    amxc_var_add_key(cstring_t, ret, "SubnetMask", cell_iface->bearer.ipv4_subnetmask);
+    amxc_var_add_key(cstring_t, ret, "DNSServers", cell_iface->bearer.dns_servers);
 
     retval = 0;
 

@@ -1,7 +1,6 @@
 %populate {
     object Cellular.Interface {
         instance add (Alias = "CELLULAR0", Name = "cellular0") {
-            parameter InternalName = "Modem/0";
             parameter Enable = "true";
             object USIM {
                 parameter 'PIN' = "";
@@ -11,7 +10,6 @@
             }
         }
         instance add (Alias = "CELLULAR1", Name = "cellular1") {
-            parameter InternalName = "Modem/1";
             parameter Enable = "true";
             object USIM {
                 parameter 'PIN' = "";

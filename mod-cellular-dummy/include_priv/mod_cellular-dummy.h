@@ -80,6 +80,7 @@ extern "C"
 typedef struct _cell_dummy_bearer {
     char name[16]; // Equals to DM Parameter InternalName
     char ipv4_addr[17];
+    char ipv4_gateway[17];
     char ipv4_subnetmask[17];
     char dns_servers[64];
 } dummy_cell_bearer_t;
@@ -96,7 +97,8 @@ typedef struct _cell_dummy_usim {
 
 typedef struct _cell_dummy_iface {
     bool enable;
-    char status[8];
+    char status[16];
+    char object_path[64]; // Cellular.Interface object path
     char name[16];        // Equals to DM Parameter InternalName
     char netdev_name[16]; // Equals to DM Parameter Name
     char imei[16];

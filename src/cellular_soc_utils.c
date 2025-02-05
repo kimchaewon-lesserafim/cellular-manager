@@ -113,10 +113,18 @@ static const char* USIMParams[] = {
  */
 static const char* BearerParams[] = {
     "InternalName",
-    "IPAddress",
-    "GatewayIPAddress",
-    "SubnetMask",
-    "DNSServers",
+    "IPv4.Method",
+    "IPv4.Address",
+    "IPv4.GatewayIPAddress",
+    "IPv4.SubnetMask",
+    "IPv4.DNSServers",
+    "IPv4.MTU",
+    "IPv6.Method",
+    "IPv6.Address",
+    "IPv6.NextHop",
+    "IPv6.Prefix",
+    "IPv6.DNSServers",
+    "IPv6.MTU",
     NULL
 };
 
@@ -167,13 +175,14 @@ static void cellular_info_fill_trans(amxd_object_t* cell_obj, amxd_trans_t* tran
     amxc_var_t conv_var;
 
     amxc_var_init(&conv_var);
-    amxd_trans_select_object(trans, cell_obj);
     for(int i = 0; params[i] != NULL; i++) {
         param = amxd_object_get_param_def(cell_obj, params[i]);
+        when_null_trace(param, exit, ERROR, "invalid parameter %s", params[i]);
+        amxd_trans_select_object(trans, amxd_param_get_owner(param));
         type = amxc_var_type_of(&param->value);
-        status = amxc_var_convert(&conv_var, GET_ARG(cell_entry, params[i]), type);
-        when_failed_trace(status, exit, ERROR, "failed to covert parameter %s value", params[i]);
-        status = amxd_trans_set_param(trans, params[i], &conv_var);
+        status = amxc_var_convert(&conv_var, GETP_ARG(cell_entry, params[i]), type);
+        when_failed_trace(status, exit, ERROR, "failed to convert parameter %s value", params[i]);
+        status = amxd_trans_set_param(trans, amxd_param_get_name(param), &conv_var);
         when_failed_trace(status, exit, ERROR, "failed to set parameter %s", params[i]);
     }
 

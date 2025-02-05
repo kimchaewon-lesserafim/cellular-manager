@@ -106,10 +106,18 @@ static int init_dummy_cell_iface(dummy_cell_iface_t* cell_iface, const char* obj
         strcpy(cell_iface->usim.pin_check, "Reboot");
         strcpy(cell_iface->usim.pin, "1234");
         strcpy(cell_iface->bearer.name, "Bearer/0");
-        strcpy(cell_iface->bearer.ipv4_addr, "10.0.0.10");
-        strcpy(cell_iface->bearer.ipv4_subnetmask, "255.255.255.128");
-        strcpy(cell_iface->bearer.ipv4_gateway, "10.0.0.11");
-        strcpy(cell_iface->bearer.dns_servers, "10.0.0.2");
+        strcpy(cell_iface->bearer.ipv4.method, "Static");
+        strcpy(cell_iface->bearer.ipv4.addr, "10.0.0.10");
+        strcpy(cell_iface->bearer.ipv4.prefix, "255.255.255.128");
+        strcpy(cell_iface->bearer.ipv4.gateway, "10.0.0.11");
+        strcpy(cell_iface->bearer.ipv4.dns_servers, "10.0.0.2");
+        cell_iface->bearer.ipv4.mtu = 1500;
+        strcpy(cell_iface->bearer.ipv6.method, "Static");
+        strcpy(cell_iface->bearer.ipv6.addr, "2001:db8:cafe:1:754e:73c3:176c:ff47");
+        strcpy(cell_iface->bearer.ipv6.prefix, "2001:db8:cafe:1::/64");
+        strcpy(cell_iface->bearer.ipv6.gateway, "2001:db8:cafe:1:c47b:a1d:6d44:6bbd");
+        strcpy(cell_iface->bearer.ipv6.dns_servers, "2001:4860:4860::8888");
+        cell_iface->bearer.ipv6.mtu = 1400;
     } else if(!strcmp("Cellular.Interface.2", obj_path)) {
         cell_iface->enable = true;
         strcpy(cell_iface->status, "Up");
@@ -135,10 +143,18 @@ static int init_dummy_cell_iface(dummy_cell_iface_t* cell_iface, const char* obj
         strcpy(cell_iface->usim.pin_check, "OnNetworkAccess");
         strcpy(cell_iface->usim.pin, "4321");
         strcpy(cell_iface->bearer.name, "Bearer/1");
-        strcpy(cell_iface->bearer.ipv4_addr, "10.0.0.20");
-        strcpy(cell_iface->bearer.ipv4_subnetmask, "255.255.255.128");
-        strcpy(cell_iface->bearer.ipv4_gateway, "10.0.0.22");
-        strcpy(cell_iface->bearer.dns_servers, "10.0.0.2");
+        strcpy(cell_iface->bearer.ipv4.method, "Static");
+        strcpy(cell_iface->bearer.ipv4.addr, "10.0.0.20");
+        strcpy(cell_iface->bearer.ipv4.prefix, "255.255.255.128");
+        strcpy(cell_iface->bearer.ipv4.gateway, "10.0.0.22");
+        strcpy(cell_iface->bearer.ipv4.dns_servers, "10.0.0.2");
+        cell_iface->bearer.ipv4.mtu = 1500;
+        strcpy(cell_iface->bearer.ipv6.method, "Static");
+        strcpy(cell_iface->bearer.ipv6.addr, "2001:db8:cafe:1:754e:73c3:176c:ffab");
+        strcpy(cell_iface->bearer.ipv6.prefix, "2001:db8:cafe:1::/64");
+        strcpy(cell_iface->bearer.ipv6.gateway, "2001:db8:cafe:1:c47b:a1d:6d44:6bbd");
+        strcpy(cell_iface->bearer.ipv6.dns_servers, "2001:4860:4860::8844");
+        cell_iface->bearer.ipv6.mtu = 1400;
     } else {
         SAH_TRACEZ_ERROR(ME, "Unable to initialize cell interface %s", obj_path);
         goto exit;
@@ -411,6 +427,8 @@ int dummy_bearer_retrieve(UNUSED const char* function_name,
     int retval = -1;
     const char* obj_path = NULL;
     dummy_cell_iface_t* cell_iface = NULL;
+    amxc_var_t* ipv4_addr = NULL;
+    amxc_var_t* ipv6_addr = NULL;
 
     when_null_trace(args, exit, ERROR, "Passed args is NULL");
     when_null_trace(ret, exit, ERROR, "Passed ret is NULL");
@@ -427,10 +445,23 @@ int dummy_bearer_retrieve(UNUSED const char* function_name,
 
     amxc_var_set_type(ret, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, ret, "InternalName", cell_iface->bearer.name);
-    amxc_var_add_key(cstring_t, ret, "IPAddress", cell_iface->bearer.ipv4_addr);
-    amxc_var_add_key(cstring_t, ret, "GatewayIPAddress", cell_iface->bearer.ipv4_gateway);
-    amxc_var_add_key(cstring_t, ret, "SubnetMask", cell_iface->bearer.ipv4_subnetmask);
-    amxc_var_add_key(cstring_t, ret, "DNSServers", cell_iface->bearer.dns_servers);
+    ipv4_addr = amxc_var_add_new_key(ret, "IPv4");
+    amxc_var_set_type(ipv4_addr, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, ipv4_addr, "Method", cell_iface->bearer.ipv4.addr);
+    amxc_var_add_key(cstring_t, ipv4_addr, "Address", cell_iface->bearer.ipv4.addr);
+    amxc_var_add_key(cstring_t, ipv4_addr, "GatewayIPAddress", cell_iface->bearer.ipv4.gateway);
+    amxc_var_add_key(cstring_t, ipv4_addr, "SubnetMask", cell_iface->bearer.ipv4.prefix);
+    amxc_var_add_key(cstring_t, ipv4_addr, "DNSServers", cell_iface->bearer.ipv4.dns_servers);
+    amxc_var_add_key(uint32_t, ipv4_addr, "MTU", cell_iface->bearer.ipv4.mtu);
+
+    ipv6_addr = amxc_var_add_new_key(ret, "IPv6");
+    amxc_var_set_type(ipv6_addr, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, ipv6_addr, "Method", cell_iface->bearer.ipv6.method);
+    amxc_var_add_key(cstring_t, ipv6_addr, "Address", cell_iface->bearer.ipv6.addr);
+    amxc_var_add_key(cstring_t, ipv6_addr, "NextHop", cell_iface->bearer.ipv6.gateway);
+    amxc_var_add_key(cstring_t, ipv6_addr, "Prefix", cell_iface->bearer.ipv6.prefix);
+    amxc_var_add_key(cstring_t, ipv6_addr, "DNSServers", cell_iface->bearer.ipv6.dns_servers);
+    amxc_var_add_key(uint32_t, ipv6_addr, "MTU", cell_iface->bearer.ipv6.mtu);
 
     retval = 0;
 

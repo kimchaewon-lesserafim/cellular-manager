@@ -397,29 +397,96 @@
                  */
                 %read-only %protected string InternalName;
 
-                /**
-                 * The IPv4 address internally assigned by cellular network.
-                 * @version V1.0
-                 */
-                %read-only %protected string IPAddress = "";
+                %read-only %protected object IPv4 {
+                    /**
+                     * The method to be used for IP configuration. Enumeration of:
+                     *
+                     * - Unknown: method is unknown. This is the default.
+                     * - PPP: use PPP for IP and DNS config.
+                     * - Static: static IP is provided by the modem.
+                     * - DHCP: use DHCP on the interface to retrieve missing IP config.
+                     * @version V1.0
+                     */
+                    %read-only %protected string Method = "Unknown" {
+                        on action validate call check_enum ["Unknown", "PPP", "DHCP", "Static"];
+                    }
 
-                /**
-                 * The IPv4 default gateway internally assigned by cellular network.
-                 * @version V1.0
-                 */
-                %read-only %protected string GatewayIPAddress = "";
+                    /**
+                     * The IPv4 address internally assigned by cellular network.
+                     * @version V1.0
+                     */
+                    %read-only %protected string Address = "";
 
-                /**
-                 * The IPv4 subnetmask internally assigned by cellular network.
-                 * @version V1.0
-                 */
-                %read-only %protected string SubnetMask = "";
+                    /**
+                     * The IPv4 default gateway internally assigned by cellular network.
+                     * @version V1.0
+                     */
+                    %read-only %protected string GatewayIPAddress = "";
 
-                /**
-                 * The DNS servers internally assigned by cellular network.
-                 * @version V1.0
-                 */
-                %read-only %protected string DNSServers = "";
+                    /**
+                     * The IPv4 subnetmask internally assigned by cellular network.
+                     * @version V1.0
+                     */
+                    %read-only %protected string SubnetMask = "";
+
+                    /**
+                     * The DNS servers internally assigned by cellular network.
+                     * @version V1.0
+                     */
+                    %read-only %protected string DNSServers = "";
+
+                    /**
+                     * The MTU internally assigned by cellular network.
+                     * @version V1.0
+                     */
+                    %read-only %protected uint32 MTU = 0;
+                }
+
+                %read-only %protected object IPv6 {
+                    /**
+                     * The method to be used for IP configuration. Enumeration of:
+                     *
+                     * - Unknown: method is unknown. This is the default.
+                     * - PPP: use PPP to get IID for LLA and run DHCP over PPP to get DNS config.
+                     * - Static: static IP provided is by the modem.
+                     * - DHCP: use SLAAC on the interface to retrieve missing IP config;
+                     *   LLA might alread be given.
+                     * @version V1.0
+                     */
+                    %read-only %protected string Method = "Unknown" {
+                        on action validate call check_enum ["Unknown", "PPP", "DHCP", "Static"];
+                    }
+
+                    /**
+                     * The IPv6 address internally assigned by cellular network.
+                     * @version V1.0
+                     */
+                    %read-only %protected string Address = "";
+
+                    /**
+                     * The IPv6 default gateway internally assigned by cellular network.
+                     * @version V1.0
+                     */
+                    %read-only %protected string NextHop = "";
+
+                    /**
+                     * The IPv6 prefix internally assigned by cellular network.
+                     * @version V1.0
+                     */
+                    %read-only %protected string Prefix = "";
+
+                    /**
+                     * The DNS servers internally assigned by cellular network.
+                     * @version V1.0
+                     */
+                    %read-only %protected string DNSServers = "";
+
+                    /**
+                     * The MTU internally assigned by cellular network.
+                     * @version V1.0
+                     */
+                    %read-only %protected uint32 MTU = 0;
+                }
             }
 
             /**

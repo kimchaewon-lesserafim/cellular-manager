@@ -77,12 +77,19 @@ extern "C"
 // module names
 #define MOD_CELLULAR_CTRL "cellular-ctrl"
 
+typedef struct _cell_dummy_bearer_ipcfg {
+    char method[10];
+    char addr[64];
+    char gateway[64];
+    char prefix[64];
+    char dns_servers[128];
+    uint32_t mtu;
+} dummy_cell_bearer_ipcfg_t;
+
 typedef struct _cell_dummy_bearer {
     char name[16]; // Equals to DM Parameter InternalName
-    char ipv4_addr[17];
-    char ipv4_gateway[17];
-    char ipv4_subnetmask[17];
-    char dns_servers[64];
+    dummy_cell_bearer_ipcfg_t ipv4;
+    dummy_cell_bearer_ipcfg_t ipv6;
 } dummy_cell_bearer_t;
 
 typedef struct _cell_dummy_usim {

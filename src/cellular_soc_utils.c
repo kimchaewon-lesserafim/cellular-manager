@@ -113,18 +113,32 @@ static const char* USIMParams[] = {
  */
 static const char* BearerParams[] = {
     "InternalName",
-    "IPv4.Method",
-    "IPv4.Address",
-    "IPv4.GatewayIPAddress",
-    "IPv4.SubnetMask",
-    "IPv4.DNSServers",
-    "IPv4.MTU",
-    "IPv6.Method",
-    "IPv6.Address",
-    "IPv6.NextHop",
-    "IPv6.Prefix",
-    "IPv6.DNSServers",
-    "IPv6.MTU",
+    NULL
+};
+
+/**
+ * Definition for the Bearer IPv4 read-only parameters
+ */
+static const char* BearerIPv4Params[] = {
+    "Method",
+    "Address",
+    "GatewayIPAddress",
+    "SubnetMask",
+    "DNSServers",
+    "MTU",
+    NULL
+};
+
+/**
+ * Definition for the Bearer IPv6 read-only parameters
+ */
+static const char* BearerIPv6Params[] = {
+    "Method",
+    "Address",
+    "NextHop",
+    "Prefix",
+    "DNSServers",
+    "MTU",
     NULL
 };
 
@@ -175,14 +189,14 @@ static void cellular_info_fill_trans(amxd_object_t* cell_obj, amxd_trans_t* tran
     amxc_var_t conv_var;
 
     amxc_var_init(&conv_var);
+    amxd_trans_select_object(trans, cell_obj);
     for(int i = 0; params[i] != NULL; i++) {
         param = amxd_object_get_param_def(cell_obj, params[i]);
         when_null_trace(param, exit, ERROR, "invalid parameter %s", params[i]);
-        amxd_trans_select_object(trans, amxd_param_get_owner(param));
         type = amxc_var_type_of(&param->value);
-        status = amxc_var_convert(&conv_var, GETP_ARG(cell_entry, params[i]), type);
+        status = amxc_var_convert(&conv_var, GET_ARG(cell_entry, params[i]), type);
         when_failed_trace(status, exit, ERROR, "failed to convert parameter %s value", params[i]);
-        status = amxd_trans_set_param(trans, amxd_param_get_name(param), &conv_var);
+        status = amxd_trans_set_param(trans, params[i], &conv_var);
         when_failed_trace(status, exit, ERROR, "failed to set parameter %s", params[i]);
     }
 
@@ -339,6 +353,8 @@ void cell_iface_fill_trans(cell_iface_t* cell_iface, amxd_trans_t* trans) {
     amxd_dm_t* dm = cellular_get_dm();
     amxd_object_t* usim_object;
     amxd_object_t* bearer_object;
+    amxd_object_t* bearer_ipv4_object;
+    amxd_object_t* bearer_ipv6_object;
 
     when_failed_trace(amxc_var_init(&ret), exit, ERROR, "Failed to init ret");
     when_failed_trace(amxc_var_init(&data), exit, ERROR, "Failed to init data");
@@ -359,10 +375,21 @@ void cell_iface_fill_trans(cell_iface_t* cell_iface, amxd_trans_t* trans) {
     cellular_info_fill_trans(usim_object, trans, USIMParams, &ret);
 
     bearer_object = amxd_dm_findf(dm, "%s.Bearer", amxd_object_get_path(cell_iface->object, AMXD_OBJECT_INDEXED));
+
     when_null_trace(bearer_object, exit, ERROR, "Bearer object not found");
     when_failed_trace(mod_cellular_execute_function(cell_iface->object, "retrieve-cell-bearer-info", &data, &ret),
                       exit, ERROR, "retrieve-cell-bearer-info failed");
     cellular_info_fill_trans(bearer_object, trans, BearerParams, &ret);
+
+    bearer_ipv4_object = amxd_object_get_child(bearer_object, "IPv4");
+    if(bearer_ipv4_object && GET_ARG(&ret, "IPv4")) {
+        cellular_info_fill_trans(bearer_ipv4_object, trans, BearerIPv4Params, GET_ARG(&ret, "IPv4"));
+    }
+
+    bearer_ipv6_object = amxd_object_get_child(bearer_object, "IPv6");
+    if(bearer_ipv6_object && GET_ARG(&ret, "IPv6")) {
+        cellular_info_fill_trans(bearer_ipv6_object, trans, BearerIPv6Params, GET_ARG(&ret, "IPv6"));
+    }
 
 exit:
     amxc_var_clean(&data);

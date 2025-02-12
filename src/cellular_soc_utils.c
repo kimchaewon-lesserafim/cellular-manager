@@ -235,24 +235,28 @@ amxd_object_t* cell_iface_info_push(amxd_object_t* object, amxd_param_t* const p
         const amxc_var_t* pass = amxd_object_get_param_value(ap_obj, "Password");
         const amxc_var_t* proxy = amxd_object_get_param_value(ap_obj, "Proxy");
         const amxc_var_t* port = amxd_object_get_param_value(ap_obj, "ProxyPort");
-        SAH_TRACEZ_INFO(ME, "Passing APN %s roaming:%s user:%s pass:%s proxy:%s:%u", amxc_var_dyncast(cstring_t, apn),
-                        (amxc_var_dyncast(bool, roaming) ? "true" : "false"),
-                        amxc_var_dyncast(cstring_t, user), amxc_var_dyncast(cstring_t, pass),
-                        amxc_var_dyncast(cstring_t, proxy), amxc_var_dyncast(uint32_t, port));
+        const amxc_var_t* iptype = amxd_object_get_param_value(ap_obj, "X_PRPL-COM_IPType");
+        SAH_TRACEZ_INFO(ME, "Passing APN %s roaming:%s user:%s pass:%s proxy:%s:%u iptype:%s",
+                        amxc_var_constcast(cstring_t, apn),
+                        (amxc_var_constcast(bool, roaming) ? "true" : "false"),
+                        amxc_var_constcast(cstring_t, user), amxc_var_constcast(cstring_t, pass),
+                        amxc_var_constcast(cstring_t, proxy), amxc_var_constcast(uint32_t, port),
+                        amxc_var_constcast(cstring_t, iptype));
 
-        amxc_var_add_key(bool, &data, "Enable", amxc_var_dyncast(bool, new_value));
-        amxc_var_add_key(cstring_t, &data, "APN", amxc_var_dyncast(cstring_t, apn));
-        amxc_var_add_key(bool, &data, "RoamingEnabled", amxc_var_dyncast(bool, roaming));
-        amxc_var_add_key(cstring_t, &data, "UserName", amxc_var_dyncast(cstring_t, user));
-        amxc_var_add_key(cstring_t, &data, "Password", amxc_var_dyncast(cstring_t, pass));
-        amxc_var_add_key(cstring_t, &data, "Proxy", amxc_var_dyncast(cstring_t, proxy));
-        amxc_var_add_key(uint32_t, &data, "ProxyPort", amxc_var_dyncast(uint32_t, port));
+        amxc_var_add_key(bool, &data, "Enable", amxc_var_constcast(bool, new_value));
+        amxc_var_add_key(cstring_t, &data, "APN", amxc_var_constcast(cstring_t, apn));
+        amxc_var_add_key(bool, &data, "RoamingEnabled", amxc_var_constcast(bool, roaming));
+        amxc_var_add_key(cstring_t, &data, "UserName", amxc_var_constcast(cstring_t, user));
+        amxc_var_add_key(cstring_t, &data, "Password", amxc_var_constcast(cstring_t, pass));
+        amxc_var_add_key(cstring_t, &data, "Proxy", amxc_var_constcast(cstring_t, proxy));
+        amxc_var_add_key(uint32_t, &data, "ProxyPort", amxc_var_constcast(uint32_t, port));
+        amxc_var_add_key(cstring_t, &data, "X_PRPL-COM_IPType", amxc_var_constcast(cstring_t, iptype));
     } else if(!strcmp(param->name, "X_PRPL-COM_SignalQualityPollingRate")) {
-        amxc_var_add_key(uint32_t, &data, "X_PRPL-COM_SignalQualityPollingRate", amxc_var_dyncast(uint32_t, new_value));
+        amxc_var_add_key(uint32_t, &data, "X_PRPL-COM_SignalQualityPollingRate", amxc_var_constcast(uint32_t, new_value));
     } else if(!strcmp(param->name, "PreferredAccessTechnology")) {
-        amxc_var_add_key(cstring_t, &data, "PreferredAccessTechnology", amxc_var_dyncast(cstring_t, new_value));
+        amxc_var_add_key(cstring_t, &data, "PreferredAccessTechnology", amxc_var_constcast(cstring_t, new_value));
     } else if(!strcmp(param->name, "NetworkRequested")) {
-        amxc_var_add_key(cstring_t, &data, "NetworkRequested", amxc_var_dyncast(cstring_t, new_value));
+        amxc_var_add_key(cstring_t, &data, "NetworkRequested", amxc_var_constcast(cstring_t, new_value));
     }
 
     when_failed_trace(mod_cellular_execute_function(object, "set-cell-iface-info", &data, &ret),
@@ -291,17 +295,21 @@ int set_cell_iface_enabled(cell_iface_t* cell_iface, bool enable) {
     const amxc_var_t* pass = amxd_object_get_param_value(ap_obj, "Password");
     const amxc_var_t* proxy = amxd_object_get_param_value(ap_obj, "Proxy");
     const amxc_var_t* port = amxd_object_get_param_value(ap_obj, "ProxyPort");
-    SAH_TRACEZ_INFO(ME, "Passing APN %s roaming:%s user:%s pass:%s proxy:%s:%u", amxc_var_dyncast(cstring_t, apn),
-                    (amxc_var_dyncast(bool, roaming) ? "true" : "false"),
-                    amxc_var_dyncast(cstring_t, user), amxc_var_dyncast(cstring_t, pass),
-                    amxc_var_dyncast(cstring_t, proxy), amxc_var_dyncast(uint32_t, port));
+    const amxc_var_t* iptype = amxd_object_get_param_value(ap_obj, "X_PRPL-COM_IPType");
+    SAH_TRACEZ_INFO(ME, "Passing APN %s roaming:%s user:%s pass:%s proxy:%s:%u iptype:%s",
+                    amxc_var_constcast(cstring_t, apn),
+                    (amxc_var_constcast(bool, roaming) ? "true" : "false"),
+                    amxc_var_constcast(cstring_t, user), amxc_var_constcast(cstring_t, pass),
+                    amxc_var_constcast(cstring_t, proxy), amxc_var_constcast(uint32_t, port),
+                    amxc_var_constcast(cstring_t, iptype));
 
-    amxc_var_add_key(cstring_t, &data, "APN", amxc_var_dyncast(cstring_t, apn));
-    amxc_var_add_key(bool, &data, "RoamingEnabled", amxc_var_dyncast(bool, roaming));
-    amxc_var_add_key(cstring_t, &data, "UserName", amxc_var_dyncast(cstring_t, user));
-    amxc_var_add_key(cstring_t, &data, "Password", amxc_var_dyncast(cstring_t, pass));
-    amxc_var_add_key(cstring_t, &data, "Proxy", amxc_var_dyncast(cstring_t, proxy));
-    amxc_var_add_key(uint32_t, &data, "ProxyPort", amxc_var_dyncast(uint32_t, port));
+    amxc_var_add_key(cstring_t, &data, "APN", amxc_var_constcast(cstring_t, apn));
+    amxc_var_add_key(bool, &data, "RoamingEnabled", amxc_var_constcast(bool, roaming));
+    amxc_var_add_key(cstring_t, &data, "UserName", amxc_var_constcast(cstring_t, user));
+    amxc_var_add_key(cstring_t, &data, "Password", amxc_var_constcast(cstring_t, pass));
+    amxc_var_add_key(cstring_t, &data, "Proxy", amxc_var_constcast(cstring_t, proxy));
+    amxc_var_add_key(uint32_t, &data, "ProxyPort", amxc_var_constcast(uint32_t, port));
+    amxc_var_add_key(cstring_t, &data, "X_PRPL-COM_IPType", amxc_var_constcast(cstring_t, iptype));
 
     when_failed_trace(mod_cellular_execute_function(cell_iface->object, "set-cell-iface-info", &data, &ret),
                       exit, ERROR, "set-cell-iface-info failed");

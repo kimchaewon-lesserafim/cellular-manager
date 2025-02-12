@@ -592,6 +592,13 @@
              * @version V1.0
              */
             %persistent string Interface;
+
+            /**
+             * IP type
+             */
+            %persistent string '${prefix_}IPType' = "ipv4v6" {
+                on action validate call check_enum ["ipv4", "ipv4v6", "ipv6"];
+            }
         }
     }
 }

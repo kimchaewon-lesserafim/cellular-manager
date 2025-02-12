@@ -79,9 +79,9 @@ extern "C"
 
 typedef struct _cell_dummy_bearer_ipcfg {
     char method[10];
-    char addr[64];
-    char gateway[64];
-    char prefix[64];
+    char addr[40];
+    char gateway[40];
+    char prefix[25];
     char dns_servers[128];
     uint32_t mtu;
 } dummy_cell_bearer_ipcfg_t;

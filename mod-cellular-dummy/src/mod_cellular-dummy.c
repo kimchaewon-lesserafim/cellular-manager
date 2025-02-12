@@ -447,7 +447,7 @@ int dummy_bearer_retrieve(UNUSED const char* function_name,
     amxc_var_add_key(cstring_t, ret, "InternalName", cell_iface->bearer.name);
     ipv4_addr = amxc_var_add_new_key(ret, "IPv4");
     amxc_var_set_type(ipv4_addr, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, ipv4_addr, "Method", cell_iface->bearer.ipv4.addr);
+    amxc_var_add_key(cstring_t, ipv4_addr, "Method", cell_iface->bearer.ipv4.method);
     amxc_var_add_key(cstring_t, ipv4_addr, "Address", cell_iface->bearer.ipv4.addr);
     amxc_var_add_key(cstring_t, ipv4_addr, "GatewayIPAddress", cell_iface->bearer.ipv4.gateway);
     amxc_var_add_key(cstring_t, ipv4_addr, "SubnetMask", cell_iface->bearer.ipv4.prefix);

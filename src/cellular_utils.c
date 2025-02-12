@@ -142,9 +142,9 @@ static int set_netdev_if_enabled(const char* name, bool enable) {
     }
 
     if(enable) {
-        ifreq.ifr_flags |= (IFF_UP | IFF_NOARP);
+        ifreq.ifr_flags |= IFF_UP;
     } else {
-        ifreq.ifr_flags &= ~(IFF_UP | IFF_NOARP);
+        ifreq.ifr_flags &= ~IFF_UP;
     }
 
     if(ioctl(fd, SIOCSIFFLAGS, &ifreq) == -1) {

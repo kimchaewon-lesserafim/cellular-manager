@@ -374,15 +374,16 @@ void cell_iface_fill_trans(cell_iface_t* cell_iface, amxd_trans_t* trans) {
     when_failed_trace(mod_cellular_execute_function(cell_iface->object, "retrieve-cell-iface-info", &data, &ret),
                       exit, ERROR, "retrieve-cell-iface-info failed");
     cellular_info_fill_trans(cell_iface->object, trans, CellIfParams, &ret);
+    amxc_var_clean(&ret);
 
     usim_object = amxd_dm_findf(dm, "%s.USIM", amxd_object_get_path(cell_iface->object, AMXD_OBJECT_INDEXED));
     when_null_trace(usim_object, exit, ERROR, "USIM object not found");
     when_failed_trace(mod_cellular_execute_function(cell_iface->object, "retrieve-cell-usim-info", &data, &ret),
                       exit, ERROR, "retrieve-cell-usim-info failed");
     cellular_info_fill_trans(usim_object, trans, USIMParams, &ret);
+    amxc_var_clean(&ret);
 
     bearer_object = amxd_dm_findf(dm, "%s.Bearer", amxd_object_get_path(cell_iface->object, AMXD_OBJECT_INDEXED));
-
     when_null_trace(bearer_object, exit, ERROR, "Bearer object not found");
     when_failed_trace(mod_cellular_execute_function(cell_iface->object, "retrieve-cell-bearer-info", &data, &ret),
                       exit, ERROR, "retrieve-cell-bearer-info failed");
@@ -397,6 +398,7 @@ void cell_iface_fill_trans(cell_iface_t* cell_iface, amxd_trans_t* trans) {
     if(bearer_ipv6_object && GET_ARG(&ret, "IPv6")) {
         cellular_info_fill_trans(bearer_ipv6_object, trans, BearerIPv6Params, GET_ARG(&ret, "IPv6"));
     }
+    amxc_var_clean(&ret);
 
 exit:
     amxc_var_clean(&data);

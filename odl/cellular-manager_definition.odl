@@ -397,6 +397,12 @@
                  */
                 %read-only %protected string InternalName;
 
+                /**
+                 * The DNS servers internally assigned by cellular network.
+                 * @version V1.0
+                 */
+                %read-only %protected string DNSServers = "";
+
                 %read-only %protected object IPv4 {
                     /**
                      * The method to be used for IP configuration. Enumeration of:
@@ -428,12 +434,6 @@
                      * @version V1.0
                      */
                     %read-only %protected string SubnetMask = "";
-
-                    /**
-                     * The DNS servers internally assigned by cellular network.
-                     * @version V1.0
-                     */
-                    %read-only %protected string DNSServers = "";
 
                     /**
                      * The MTU internally assigned by cellular network.
@@ -474,12 +474,6 @@
                      * @version V1.0
                      */
                     %read-only %protected string Prefix = "";
-
-                    /**
-                     * The DNS servers internally assigned by cellular network.
-                     * @version V1.0
-                     */
-                    %read-only %protected string DNSServers = "";
 
                     /**
                      * The MTU internally assigned by cellular network.

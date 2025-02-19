@@ -82,12 +82,12 @@ typedef struct _cell_dummy_bearer_ipcfg {
     char addr[40];
     char gateway[40];
     char prefix[25];
-    char dns_servers[128];
     uint32_t mtu;
 } dummy_cell_bearer_ipcfg_t;
 
 typedef struct _cell_dummy_bearer {
     char name[16]; // Equals to DM Parameter InternalName
+    char dns_servers[256];
     dummy_cell_bearer_ipcfg_t ipv4;
     dummy_cell_bearer_ipcfg_t ipv6;
 } dummy_cell_bearer_t;

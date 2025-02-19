@@ -113,6 +113,7 @@ static const char* USIMParams[] = {
  */
 static const char* BearerParams[] = {
     "InternalName",
+    "DNSServers",
     NULL
 };
 
@@ -124,7 +125,6 @@ static const char* BearerIPv4Params[] = {
     "Address",
     "GatewayIPAddress",
     "SubnetMask",
-    "DNSServers",
     "MTU",
     NULL
 };
@@ -137,7 +137,6 @@ static const char* BearerIPv6Params[] = {
     "Address",
     "NextHop",
     "Prefix",
-    "DNSServers",
     "MTU",
     NULL
 };

@@ -250,7 +250,7 @@ amxd_object_t* cell_iface_info_push(amxd_object_t* object, amxd_param_t* const p
         amxc_var_add_key(cstring_t, &data, "Password", amxc_var_constcast(cstring_t, pass));
         amxc_var_add_key(cstring_t, &data, "Proxy", amxc_var_constcast(cstring_t, proxy));
         amxc_var_add_key(uint32_t, &data, "ProxyPort", amxc_var_constcast(uint32_t, port));
-        amxc_var_add_key(cstring_t, &data, "X_PRPL-COM_IPType", amxc_var_constcast(cstring_t, iptype));
+        amxc_var_add_key(cstring_t, &data, "IPType", amxc_var_constcast(cstring_t, iptype));
     } else if(!strcmp(param->name, "X_PRPL-COM_SignalQualityPollingRate")) {
         amxc_var_add_key(uint32_t, &data, "X_PRPL-COM_SignalQualityPollingRate", amxc_var_constcast(uint32_t, new_value));
     } else if(!strcmp(param->name, "PreferredAccessTechnology")) {
@@ -309,7 +309,7 @@ int set_cell_iface_enabled(cell_iface_t* cell_iface, bool enable) {
     amxc_var_add_key(cstring_t, &data, "Password", amxc_var_constcast(cstring_t, pass));
     amxc_var_add_key(cstring_t, &data, "Proxy", amxc_var_constcast(cstring_t, proxy));
     amxc_var_add_key(uint32_t, &data, "ProxyPort", amxc_var_constcast(uint32_t, port));
-    amxc_var_add_key(cstring_t, &data, "X_PRPL-COM_IPType", amxc_var_constcast(cstring_t, iptype));
+    amxc_var_add_key(cstring_t, &data, "IPType", amxc_var_constcast(cstring_t, iptype));
 
     when_failed_trace(mod_cellular_execute_function(cell_iface->object, "set-cell-iface-info", &data, &ret),
                       exit, ERROR, "set-cell-iface-info failed");

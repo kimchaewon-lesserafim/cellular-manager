@@ -186,21 +186,6 @@ root@prplOS:/#
 Most of the module configurations are applied only at start of this plugin. Keep in mind the reboot persistency file located at `/etc/config/cellular-manager/odl/cellular-manager.odl`.
 >>>
 
-### Prefix for non standardized tr181 data model objects/parameters
-Public non standardized objects and parameters must have a vendor prefix. This prefix is configurable in ODL:
-```
-%config {
-    prefix_ = "X_PRPL-COM_";
-}
-```
-
-All other non standardized objects and parameters will have ODL attribute `%protected`. They will be hidden and can be viewed with ubus-cli like this:
-```
-ubus-cli
-> protected
-> Cellular.?
-```
-
 ### Cellular Controller
 
 By default `mod-cellular-libmm` is used.
@@ -438,7 +423,6 @@ Cellular.Interface.1.Status="Up"
 Cellular.Interface.1.SupportedAccessTechnologies="UMTS"
 Cellular.Interface.1.Upstream=1
 Cellular.Interface.1.UpstreamMaxBitRate=50000
-Cellular.Interface.1.X_PRPL-COM_SignalQualityPollingRate=0
 Cellular.Interface.1.Bearer.
 Cellular.Interface.1.Bearer.DNSServers="212.224.129.94,212.224.129.90"
 Cellular.Interface.1.Bearer.IPAddress="10.210.126.113"

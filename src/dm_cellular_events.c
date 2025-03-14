@@ -104,6 +104,8 @@ void _cell_iface_added(UNUSED const char* const sig_name,
     netdev_link_added_subscription_new(cell_iface);
     netdev_link_state_subscription_new(cell_iface);
 
+    mod_cellular_set_interface_params(interface_obj);
+
     ret = cell_iface_set_enabled(cell_iface, enable);
     when_failed_trace(ret, exit, ERROR, "Failed to %s cell interface %s: %d",
                       enable ? "enable" : "disable", obj_path, ret);

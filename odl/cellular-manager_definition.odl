@@ -235,7 +235,7 @@
             * Setup signal quality information polling, in seconds.
             * @version 1.0
             */
-            %persistent uint32 '${prefix_}SignalQualityPollingRate' = 30 {
+            %persistent uint32 '${global_vendor_prefix_}SignalQualityPollingRate' = 30 {
                 on action write call cell_iface_write;
             }
 
@@ -596,7 +596,7 @@
             /**
              * IP type
              */
-            %persistent string '${prefix_}IPType' = "ipv4v6" {
+            %persistent string '${global_vendor_prefix_}IPType' = "ipv4v6" {
                 on action validate call check_enum ["ipv4", "ipv4v6", "ipv6"];
             }
         }

@@ -45,4 +45,5 @@ DOCDIR ?= $(PREFIX)share/doc/cellular-manager
 PROCMONDIR ?= $(PREFIX)lib/processmonitor/scripts
 
 # default config options
-CONFIG_SAH_AMX_TR181_CELLULAR_ORDER ?= 97
+CONFIG_SAH_AMX_TR181_CELLULAR_START_ORDER ?= 97
+CONFIG_SAH_AMX_TR181_CELLULAR_STOP_ORDER ?= 03

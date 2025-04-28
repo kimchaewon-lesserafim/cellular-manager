@@ -400,7 +400,7 @@ void cell_iface_fill_trans(cell_iface_t* cell_iface, amxd_trans_t* trans) {
     amxd_object_t* bearer_ipv4_object;
     amxd_object_t* bearer_ipv6_object;
 
-    when_failed_trace(amxc_var_init(&ret), exit, ERROR, "Failed to init ret");
+    amxc_var_init(&ret);
     when_failed_trace(amxc_var_init(&data), exit, ERROR, "Failed to init data");
     when_null_trace(cell_iface, exit, INFO, "cell_iface is NULL");
     when_null_trace(cell_iface->object, exit, ERROR, "Object is NULL");

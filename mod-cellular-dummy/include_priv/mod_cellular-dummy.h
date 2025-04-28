@@ -79,9 +79,9 @@ extern "C"
 
 typedef struct _cell_dummy_bearer_ipcfg {
     char method[10];
-    char addr[40];
-    char gateway[40];
-    char prefix[25];
+    char addr[40];    //local IP address
+    char gateway[40]; //Next hop IP address (technically could be empty on a Point-to-Point interface)
+    char prefix[25];  // prefix assigned by cellular network to this modem
     uint32_t mtu;
 } dummy_cell_bearer_ipcfg_t;
 

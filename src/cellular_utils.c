@@ -397,9 +397,8 @@ void netdev_link_added_subscription_new(cell_iface_t* cell_iface) {
     amxc_string_init(&expr, 0);
 
     when_null(cell_iface, exit);
-    if(cell_iface->netdev_new_link_subscription != NULL) {
-        amxb_subscription_delete(&(cell_iface->netdev_new_link_subscription));
-    }
+
+    amxb_subscription_delete(&(cell_iface->netdev_new_link_subscription));
     when_str_empty(cell_iface->netdev_intf, exit);
 
     ctx = cellular_get_netdev_ctx();
@@ -427,9 +426,7 @@ void netdev_link_state_subscription_new(cell_iface_t* cell_iface) {
     amxc_string_init(&expr, 0);
 
     when_null(cell_iface, exit);
-    if(cell_iface->netdev_status_subscription != NULL) {
-        amxb_subscription_delete(&(cell_iface->netdev_status_subscription));
-    }
+    amxb_subscription_delete(&(cell_iface->netdev_status_subscription));
     when_str_empty(cell_iface->netdev_intf, exit);
 
     ctx = cellular_get_netdev_ctx();

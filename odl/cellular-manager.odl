@@ -60,6 +60,7 @@
 **
 ****************************************************************************/
 #include "mod_sahtrace.odl";
+#include "global_variables.odl";
 
 %config {
     name = "cellular-manager";
@@ -69,8 +70,7 @@
     dm-eventing-enabled = true;
     //import-dbg = true;
 
-    // prefix for vendor specific objects and/or parameters
-    prefix_ = "X_PRPL-COM_";
+
 
     odl = {
         load-dm-events = true,

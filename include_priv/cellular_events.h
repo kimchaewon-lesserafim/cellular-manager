@@ -76,13 +76,9 @@ void _cell_iface_enable_changed(const char* const sig_name,
                                 const amxc_var_t* const data,
                                 void* const priv);
 
-void _cell_usim_name_changed(const char* const sig_name,
-                             const amxc_var_t* const data,
-                             void* const priv);
-
-void _cell_bearer_name_changed(const char* const sig_name,
-                               const amxc_var_t* const data,
-                               void* const priv);
+void _cell_iface_usim_info_changed(const char* const sig_name,
+                                   const amxc_var_t* const data,
+                                   void* const priv);
 
 void _cell_ap_added(const char* const sig_name,
                     const amxc_var_t* const data,

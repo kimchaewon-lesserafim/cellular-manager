@@ -52,9 +52,8 @@
          *
          * @version V1.0
          */
-        %read-only %persistent object Interface[] {
+        %persistent object Interface[] {
             on action destroy call cell_iface_instance_removed;
-            on action read call cell_iface_read;
 
             /**
              * The number of entries in the Interface table.
@@ -103,7 +102,7 @@
              *
              * @version V1.0
              */
-            %persistent %unique %key string Name {
+            %read-only %persistent %unique %key string Name {
                 on action validate call check_maximum_length 64;
             }
 
@@ -111,7 +110,7 @@
              * The Internal textual name of the interface to reference as assigned by the CPE.
              * @version V1.0
              */
-            %persistent %protected string InternalName {
+            %read-only %protected string InternalName {
                 on action validate call check_maximum_length 64;
             }
 
@@ -236,7 +235,7 @@
             * Setup signal quality information polling, in seconds.
             * @version 1.0
             */
-            %persistent uint32 '${prefix_}SignalQualityPollingRate' = 30 {
+            %persistent uint32 '${global_vendor_prefix_}SignalQualityPollingRate' = 30 {
                 on action write call cell_iface_write;
             }
 
@@ -299,8 +298,6 @@
              * @version V1.0
              */
             %persistent object USIM {
-                on action read call usim_info_read;
-
                 /**
                  * The current status of the USIM card. Enumeration of:
                  *
@@ -320,9 +317,7 @@
                  * The Internal textual name of the USIM to reference as assigned by the CPE.
                  * @version V1.0
                  */
-                %persistent %protected string InternalName {
-                    on action validate call check_maximum_length 64;
-                }
+                %read-only %protected string InternalName;
 
                 /**
                  * International Mobile Subscriber Identity represented as a string with either 14 or 15 digits (digits 0-9).
@@ -378,9 +373,8 @@
                  *
                  * @version V1.0
                  */
-                %persistent string PINCheck = "Reboot" {
+                %persistent string PINCheck = "Off" {
                     on action validate call check_enum ["OnNetworkAccess", "Reboot", "Off"];
-                    on action write call usim_info_write;
                 }
 
                 /**
@@ -393,38 +387,100 @@
                 %persistent string PIN {
                     on action read call hide_value;
                     on action validate call check_maximum_length 4;
-                    on action write call usim_info_write;
                 }
             }
 
-            %persistent %protected object Bearer {
-                on action read call bearer_info_read;
-
+            %read-only %protected object Bearer {
                 /**
                  * The Internal textual name of the Bearer to reference as assigned by the CPE.
                  * @version V1.0
                  */
-                %persistent %protected string InternalName {
-                    on action validate call check_maximum_length 64;
-                }
-
-                /**
-                 * The IPv4 address internally assigned by cellular network.
-                 * @version V1.0
-                 */
-                %protected string IPAddress = "";
-
-                /**
-                 * The IPv4 subnetmask internally assigned by cellular network.
-                 * @version V1.0
-                 */
-                %protected string SubnetMask = "";
+                %read-only %protected string InternalName;
 
                 /**
                  * The DNS servers internally assigned by cellular network.
                  * @version V1.0
                  */
-                %protected string DNSServers = "";
+                %read-only %protected string DNSServers = "";
+
+                %read-only %protected object IPv4 {
+                    /**
+                     * The method to be used for IP configuration. Enumeration of:
+                     *
+                     * - Unknown: method is unknown. This is the default.
+                     * - PPP: use PPP for IP and DNS config.
+                     * - Static: static IP is provided by the modem.
+                     * - DHCP: use DHCP on the interface to retrieve missing IP config.
+                     * @version V1.0
+                     */
+                    %read-only %protected string Method = "Unknown" {
+                        on action validate call check_enum ["Unknown", "PPP", "DHCP", "Static"];
+                    }
+
+                    /**
+                     * The IPv4 address internally assigned by cellular network.
+                     * @version V1.0
+                     */
+                    %read-only %protected string Address = "";
+
+                    /**
+                     * The IPv4 default gateway internally assigned by cellular network.
+                     * @version V1.0
+                     */
+                    %read-only %protected string GatewayIPAddress = "";
+
+                    /**
+                     * The IPv4 subnetmask internally assigned by cellular network.
+                     * @version V1.0
+                     */
+                    %read-only %protected string SubnetMask = "";
+
+                    /**
+                     * The MTU internally assigned by cellular network.
+                     * @version V1.0
+                     */
+                    %read-only %protected uint32 MTU = 0;
+                }
+
+                %read-only %protected object IPv6 {
+                    /**
+                     * The method to be used for IP configuration. Enumeration of:
+                     *
+                     * - Unknown: method is unknown. This is the default.
+                     * - PPP: use PPP to get IID for LLA and run DHCP over PPP to get DNS config.
+                     * - Static: static IP provided is by the modem.
+                     * - DHCP: use SLAAC on the interface to retrieve missing IP config;
+                     *   LLA might alread be given.
+                     * @version V1.0
+                     */
+                    %read-only %protected string Method = "Unknown" {
+                        on action validate call check_enum ["Unknown", "PPP", "DHCP", "Static"];
+                    }
+
+                    /**
+                     * The IPv6 address internally assigned by cellular network.
+                     * @version V1.0
+                     */
+                    %read-only %protected string Address = "";
+
+                    /**
+                     * The IPv6 default gateway internally assigned by cellular network.
+                     * @version V1.0
+                     */
+                    %read-only %protected string NextHop = "";
+
+                    /**
+                     * The IPv6 prefix internally assigned by cellular network.
+                     * @version V1.0
+                     */
+                    %read-only %protected string Prefix = "";
+
+                    /**
+                     * The MTU internally assigned by cellular network.
+                     * @version V1.0
+                     */
+                    %read-only %protected uint32 MTU = 0;
+                }
             }
 
             /**
@@ -536,6 +592,13 @@
              * @version V1.0
              */
             %persistent string Interface;
+
+            /**
+             * IP type
+             */
+            %persistent string '${global_vendor_prefix_}IPType' = "ipv4v6" {
+                on action validate call check_enum ["ipv4", "ipv4v6", "ipv6"];
+            }
         }
     }
 }
@@ -548,17 +611,16 @@
     on event "dm:object-changed" call cell_iface_enable_changed
         filter 'path matches "Cellular\.Interface\.[0-9]+\.$" && contains("parameters.Enable")';
     // USIM events
-    on event "dm:object-changed" call cell_usim_name_changed
-        filter 'path matches "Cellular\.Interface\.[0-9]+\.USIM\.$" && contains("parameters.InternalName")';
-    // Bearer events
-    on event "dm:object-changed" call cell_bearer_name_changed
-        filter 'path matches "Cellular\.Interface\.[0-9]+\.Bearer\.$" && contains("parameters.InternalName")';
+    on event "dm:object-changed" call cell_iface_usim_info_changed
+        filter 'path matches "Cellular\.Interface\.[0-9]+\.USIM.$" &&
+                (contains("parameters.PIN") ||
+                 contains("parameters.PINCheck"))';
     // Access Point events
     on event "dm:instance-added" call cell_ap_added
         filter 'path == "Cellular.AccessPoint."';
     on event "dm:object-changed" call cell_ap_enable_changed
         filter 'path matches "Cellular\.AccessPoint\.[0-9]+\.$" && contains("parameters.Enable")';
     // uncomment for debugging (only logs to syslog)
-    on event "*" call print_event
-        filter 'path matches "Cellular\..*"';
+    // on event "*" call print_event
+    //    filter 'path matches "Cellular\..*"';
 }

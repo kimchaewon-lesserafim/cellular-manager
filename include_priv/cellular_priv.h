@@ -101,14 +101,11 @@ typedef struct _cellular {
 
 typedef struct _cell_iface {
     amxd_object_t* object;                             // pointer to object this structure belongs to
-    char* name_intf;                                   // internal interface name used to reference via Separation-Of-Concerns layer
-    char* netdev_intf;                                 // netdev interface name
-    netmodel_query_t* q_ip_flag;                       // The netmodel query for monitoring the ipv4/ipv6 flag on cell interface.
+    char netdev_intf[65];                              // netdev interface name
     amxb_subscription_t* netdev_status_subscription;   // subscription to be informed of status updates in NetDev
     amxb_subscription_t* netdev_new_link_subscription; // subscription to be informed of new matching links, added in NetDev
-    char* name_usim;                                   // internal SIM name used to reference via Separation-Of-Concerns layer
-    char* name_bearer;                                 // internal Bearer name used to reference via Separation-Of-Concerns layer
     uint32_t last_change;                              // time definition for time of last status change
+    amxp_timer_t* update_timer;                        // 1 sec timer that is enabled each time interface status needs DM update
 } cell_iface_t;
 
 int _cellular_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);

@@ -77,11 +77,19 @@ extern "C"
 // module names
 #define MOD_CELLULAR_CTRL "cellular-ctrl"
 
+typedef struct _cell_dummy_bearer_ipcfg {
+    char method[10];
+    char addr[40];    //local IP address
+    char gateway[40]; //Next hop IP address (technically could be empty on a Point-to-Point interface)
+    char prefix[25];  // prefix assigned by cellular network to this modem
+    uint32_t mtu;
+} dummy_cell_bearer_ipcfg_t;
+
 typedef struct _cell_dummy_bearer {
     char name[16]; // Equals to DM Parameter InternalName
-    char ipv4_addr[17];
-    char ipv4_subnetmask[17];
-    char dns_servers[64];
+    char dns_servers[256];
+    dummy_cell_bearer_ipcfg_t ipv4;
+    dummy_cell_bearer_ipcfg_t ipv6;
 } dummy_cell_bearer_t;
 
 typedef struct _cell_dummy_usim {
@@ -96,7 +104,8 @@ typedef struct _cell_dummy_usim {
 
 typedef struct _cell_dummy_iface {
     bool enable;
-    char status[8];
+    char status[16];
+    char object_path[64]; // Cellular.Interface object path
     char name[16];        // Equals to DM Parameter InternalName
     char netdev_name[16]; // Equals to DM Parameter Name
     char imei[16];
@@ -124,6 +133,10 @@ int dummy_iface_create(const char* function_name,
 int dummy_iface_destroy(const char* function_name,
                         amxc_var_t* args,
                         amxc_var_t* ret);
+
+int dummy_iface_destroy_all(const char* function_name,
+                            amxc_var_t* args,
+                            amxc_var_t* ret);
 
 int dummy_iface_set(const char* function_name,
                     amxc_var_t* args,

@@ -1,23 +1,21 @@
 %populate {
     object Cellular.Interface {
         instance add (Alias = "CELLULAR0", Name = "cellular0") {
-            parameter InternalName = "Modem/0";
             parameter Enable = "true";
             object USIM {
-                parameter InternalName = "SIM/0";
+                parameter 'PIN' = "";
+                parameter 'PINCheck' = "Off";
             }
             object Bearer {
-                parameter InternalName = "Bearer/0";
             }
         }
-        instance add ("CELLULAR1", Name = "cellular1") {
-            parameter InternalName = "Modem/1";
+        instance add (Alias = "CELLULAR1", Name = "cellular1") {
             parameter Enable = "true";
             object USIM {
-                parameter InternalName = "SIM/1";
+                parameter 'PIN' = "";
+                parameter 'PINCheck' = "Off";
             }
             object Bearer {
-                parameter InternalName = "Bearer/1";
             }
         }
     }
@@ -26,7 +24,7 @@
             parameter Enable = "true";
             parameter Interface = "Device.Cellular.Interface.1.";
         }
-        instance add ("AP1") {
+        instance add (Alias = "AP0") {
             parameter Enable = "true";
             parameter Interface = "Device.Cellular.Interface.2.";
         }

@@ -3,13 +3,12 @@
 {% let cellular_count = 0 %}
 {% for (let Interface in BD.Interfaces): if (Interface.Type == "cellular"): %}
         instance add (Alias = "CELLULAR{{cellular_count}}", Name = "{{Interface.Name}}") {
-            parameter InternalName = "/org/freedesktop/ModemManager1/Modem/{{cellular_count}}";
             parameter Enable = "true";
             object USIM {
-                parameter InternalName = "/org/freedesktop/ModemManager1/SIM/{{cellular_count}}";
+                parameter 'PIN' = "";
+                parameter 'PINCheck' = "Off";
             }
             object Bearer {
-                parameter InternalName = "/org/freedesktop/ModemManager1/Bearer/{{cellular_count}}";
             }
         }
 {% cellular_count++ %}

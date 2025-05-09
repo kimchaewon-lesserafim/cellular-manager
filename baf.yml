@@ -111,3 +111,4 @@ dependencies:
   - name: "amxrt"
   - name: "mod-dmstats"
   - name: "mod-netmodel"
+  - name: "modemmanager"

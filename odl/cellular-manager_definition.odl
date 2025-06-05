@@ -367,7 +367,8 @@
                 /**
                  * Controls the PIN verification of the USIM card. Enumeration of:
                  *
-                 * - OnNetworkAccess (Check the PIN with each access to a new network)
+                 * - OnNetworkAccess (Check the PIN with each access to a new network); This mode is
+                 *   not supported, when selected Reboot mode will be used instead
                  * - Reboot (Check the PIN with first access after (re)boot)
                  * - Off (Disable the PIN check)
                  *

@@ -22,8 +22,8 @@ PROG_OPTIONS=""
 #    logger -s "pre-service hook ${name}"
 #}
 
-#Guideline- uncomment this function and place the instructions
-#for functionality to execute before stopping this service
+#Guideline- this function has instructions to execute after
+#stopping this service
 #End
 
 postservice_hook() {
